@@ -2772,6 +2772,29 @@ Public Class FrameRenderer
                     Dim stCells As GraphicsState = g.Save()
                     Try
                         g.ResetTransform()
+
+                        ' Riempi celle vuote con Cornsilk in screen coordinates
+                        Dim celleBase = If(view.Vista = TipoVista.Esterna, ctx.CelleEsterno, ctx.CelleInterno)
+                        If celleBase IsNot Nothing AndAlso celleBase.Count > 1 Then
+                            Dim csJson As String = If(modello IsNot Nothing, modello.CellsJson, "")
+                            For Each cb As FrameGeometryContext.CellaRenderNode In celleBase
+                                If cb Is Nothing OrElse cb.Rect.Width <= 0 OrElse cb.Rect.Height <= 0 Then Continue For
+                                If CellHasGlass(csJson, cb.CellId) Then Continue For
+                                Dim pts() As PointF = {New PointF(cb.Rect.Left, cb.Rect.Top),
+                                                       New PointF(cb.Rect.Right, cb.Rect.Bottom)}
+                                mx.TransformPoints(pts)
+                                Dim rScreen As New RectangleF(pts(0).X, pts(0).Y,
+                                                              pts(1).X - pts(0).X,
+                                                              pts(1).Y - pts(0).Y)
+                                Dim isHoverCell As Boolean =
+                                    (cb.CellId = If(celleBase(Math.Min(view.HoverCellIndex, celleBase.Count - 1))?.CellId, -1)) OrElse
+                                    (cb.CellId = view.HoverAntaCellIndex AndAlso view.HoverAntaLato = AntaLatoHover.None)
+                                Using br As New SolidBrush(If(isHoverCell, Color.Orange, Color.Cornsilk))
+                                    g.FillRectangle(br, rScreen)
+                                End Using
+                            Next
+                        End If
+
                         ctx.HoverVetroIndex = view.HoverVetroCellIndex
                         CellEngine.DrawCellsContent_Screen(g, ctx, modello, view, mx)
                     Finally
@@ -2779,10 +2802,37 @@ Public Class FrameRenderer
                     End Try
 
                     '=========================================================
-                    ' 5B) CELLE BASE (dopo CellEngine per coprire sfondo grigio)
-                    ' - Colora le celle vuote di giallo sopra il grigio
+                    ' 5B) CELLE HOVER (dopo CellEngine, screen coords)
                     '=========================================================
-                    DisegnaCelle(g, ctx, view, If(modello IsNot Nothing, modello.CellsJson, ""))
+                    Dim stCellsHover As GraphicsState = g.Save()
+                    Try
+                        g.ResetTransform()
+                        Dim celleHov = If(view.Vista = TipoVista.Esterna, ctx.CelleEsterno, ctx.CelleInterno)
+                        If celleHov IsNot Nothing AndAlso celleHov.Count > 1 AndAlso
+                           (view.HoverCellIndex >= 0 OrElse view.HoverAntaCellIndex >= 0) Then
+                            Dim csJson2 As String = If(modello IsNot Nothing, modello.CellsJson, "")
+                            For Each cb As FrameGeometryContext.CellaRenderNode In celleHov
+                                If cb Is Nothing OrElse cb.Rect.Width <= 0 OrElse cb.Rect.Height <= 0 Then Continue For
+                                If CellHasGlass(csJson2, cb.CellId) Then Continue For
+                                Dim isH As Boolean =
+                                    (view.HoverCellIndex >= 0 AndAlso view.HoverCellIndex < celleHov.Count AndAlso
+                                     celleHov(view.HoverCellIndex).CellId = cb.CellId) OrElse
+                                    (cb.CellId = view.HoverAntaCellIndex AndAlso view.HoverAntaLato = AntaLatoHover.None)
+                                If Not isH Then Continue For
+                                Dim pts2() As PointF = {New PointF(cb.Rect.Left, cb.Rect.Top),
+                                                        New PointF(cb.Rect.Right, cb.Rect.Bottom)}
+                                mx.TransformPoints(pts2)
+                                Dim rH As New RectangleF(pts2(0).X, pts2(0).Y,
+                                                         pts2(1).X - pts2(0).X,
+                                                         pts2(1).Y - pts2(0).Y)
+                                Using brH As New SolidBrush(Color.Orange)
+                                    g.FillRectangle(brH, rH)
+                                End Using
+                            Next
+                        End If
+                    Finally
+                        g.Restore(stCellsHover)
+                    End Try
 
                     '=========================================================
                     ' 6) DIVISIONI (montanti / traversi)
