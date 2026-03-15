@@ -2789,7 +2789,6 @@ Public Class FrameRenderer
                             For i As Integer = 0 To celleFill.Count - 1
                                 Dim cb = celleFill(i)
                                 If cb Is Nothing OrElse cb.Rect.Width <= 0 OrElse cb.Rect.Height <= 0 Then Continue For
-                                If cb.CellId = 0 Then Continue For
                                 If CellHasGlass(csJson, cb.CellId) Then Continue For
                                 If CellHasAnta(csJson, cb.CellId) Then Continue For
                                 Dim isHov As Boolean = (view.HoverCellIndex = i)
