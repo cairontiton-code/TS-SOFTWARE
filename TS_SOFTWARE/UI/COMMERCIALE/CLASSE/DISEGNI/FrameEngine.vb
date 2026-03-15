@@ -2789,8 +2789,8 @@ Public Class FrameRenderer
                                 Dim isHoverCell As Boolean =
                                     (cb.CellId = If(celleBase(Math.Min(view.HoverCellIndex, celleBase.Count - 1))?.CellId, -1)) OrElse
                                     (cb.CellId = view.HoverAntaCellIndex AndAlso view.HoverAntaLato = AntaLatoHover.None)
-                                Using br As New SolidBrush(If(isHoverCell, Color.Orange, Color.Cornsilk))
-                                    g.FillRectangle(br, rScreen)
+                                Using brCell As New SolidBrush(If(isHoverCell, Color.Orange, Color.Cornsilk))
+                                    g.FillRectangle(brCell, rScreen)
                                 End Using
                             Next
                         End If
@@ -2825,8 +2825,8 @@ Public Class FrameRenderer
                                 Dim rH As New RectangleF(pts2(0).X, pts2(0).Y,
                                                          pts2(1).X - pts2(0).X,
                                                          pts2(1).Y - pts2(0).Y)
-                                Using brH As New SolidBrush(Color.Orange)
-                                    g.FillRectangle(brH, rH)
+                                Using brCellH As New SolidBrush(Color.Orange)
+                                    g.FillRectangle(brCellH, rH)
                                 End Using
                             Next
                         End If
