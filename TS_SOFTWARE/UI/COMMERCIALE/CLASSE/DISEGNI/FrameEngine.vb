@@ -2744,7 +2744,7 @@ Public Class FrameRenderer
                             view.HoverCellIndex < 0 AndAlso
                             Not view.HoverLato.HasValue
 
-                            Dim rootFill As Color = Color.FromArgb(140, Color.LightYellow)
+                            Dim rootFill As Color = Color.Cornsilk
                             If hoverRootEffettivo Then rootFill = Color.Orange
 
                             Using brRoot As New SolidBrush(rootFill)
@@ -3637,7 +3637,7 @@ Public Class FrameRenderer
 
             Dim isHover As Boolean = (i = view.HoverCellIndex) OrElse
                 (c.CellId = view.HoverAntaCellIndex AndAlso view.HoverAntaLato = AntaLatoHover.None)
-            Dim fillColor As Color = If(isHover, Color.Orange, Color.FromArgb(140, Color.LightYellow))
+            Dim fillColor As Color = If(isHover, Color.Orange, Color.Cornsilk)
 
             Dim p As GraphicsPath = If(c.Path IsNot Nothing AndAlso c.Path.PointCount > 0,
                                       CType(c.Path.Clone(), GraphicsPath),
