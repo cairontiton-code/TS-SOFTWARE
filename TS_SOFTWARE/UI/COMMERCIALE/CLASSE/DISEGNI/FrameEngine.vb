@@ -2787,7 +2787,7 @@ Public Class FrameRenderer
                                                               pts(1).X - pts(0).X,
                                                               pts(1).Y - pts(0).Y)
                                 Dim isHoverCell As Boolean =
-                                    (cb.CellId = If(celleBase(Math.Min(view.HoverCellIndex, celleBase.Count - 1))?.CellId, -1)) OrElse
+                                    (view.HoverCellIndex >= 0 AndAlso view.HoverCellIndex < celleBase.Count AndAlso celleBase(view.HoverCellIndex).CellId = cb.CellId) OrElse
                                     (cb.CellId = view.HoverAntaCellIndex AndAlso view.HoverAntaLato = AntaLatoHover.None)
                                 Using brCell As New SolidBrush(If(isHoverCell, Color.Orange, Color.Cornsilk))
                                     g.FillRectangle(brCell, rScreen)
