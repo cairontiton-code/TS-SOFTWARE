@@ -2728,8 +2728,10 @@ Public Class FrameRenderer
                     If rRoot.Width > 0 AndAlso rRoot.Height > 0 Then
 
                         ' Mostra root solo se non ci sono celle (root vuota senza divisioni)
-                        Dim cellePerVista = If(view.Vista = TipoVista.Interna, ctx.CelleInterno, ctx.CelleEsterno)
-                        Dim rootHaCelle As Boolean = cellePerVista IsNot Nothing AndAlso cellePerVista.Count > 0
+                        ' Controlla entrambe le liste perché in esterna CelleEsterno potrebbe essere vuota
+                        Dim rootHaCelle As Boolean =
+                            (ctx.CelleInterno IsNot Nothing AndAlso ctx.CelleInterno.Count > 0) OrElse
+                            (ctx.CelleEsterno IsNot Nothing AndAlso ctx.CelleEsterno.Count > 0)
 
                         If Not rootHaCelle Then
                             Dim hoverRootEffettivo As Boolean =
