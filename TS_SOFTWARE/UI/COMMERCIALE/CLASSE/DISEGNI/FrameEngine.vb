@@ -2755,11 +2755,6 @@ Public Class FrameRenderer
                     End If
 
                     '=========================================================
-                    ' 3) CELLE BASE
-                    ' - Disegno base delle celle
-                    '=========================================================
-                    DisegnaCelle(g, ctx, view, If(modello IsNot Nothing, modello.CellsJson, ""))
-
                     '=========================================================
                     ' 4) RESET HIT TEST VETRO TELAIO
                     '=========================================================
@@ -2782,6 +2777,12 @@ Public Class FrameRenderer
                     Finally
                         g.Restore(stCells)
                     End Try
+
+                    '=========================================================
+                    ' 5B) CELLE BASE (dopo CellEngine per coprire sfondo grigio)
+                    ' - Colora le celle vuote di giallo sopra il grigio
+                    '=========================================================
+                    DisegnaCelle(g, ctx, view, If(modello IsNot Nothing, modello.CellsJson, ""))
 
                     '=========================================================
                     ' 6) DIVISIONI (montanti / traversi)
