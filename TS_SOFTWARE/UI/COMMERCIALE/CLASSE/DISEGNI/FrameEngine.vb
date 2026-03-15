@@ -2795,9 +2795,12 @@ Public Class FrameRenderer
                                 Dim pts() As PointF = {New PointF(cb.Rect.Left, cb.Rect.Top),
                                                        New PointF(cb.Rect.Right, cb.Rect.Bottom)}
                                 mx.TransformPoints(pts)
-                                Dim rFill As New RectangleF(pts(0).X, pts(0).Y,
-                                                            pts(1).X - pts(0).X,
-                                                            pts(1).Y - pts(0).Y)
+                                Dim x1 As Single = Math.Min(pts(0).X, pts(1).X)
+                                Dim y1 As Single = Math.Min(pts(0).Y, pts(1).Y)
+                                Dim x2 As Single = Math.Max(pts(0).X, pts(1).X)
+                                Dim y2 As Single = Math.Max(pts(0).Y, pts(1).Y)
+                                Dim rFill As New RectangleF(x1, y1, x2 - x1, y2 - y1)
+                                If rFill.Width <= 0 OrElse rFill.Height <= 0 Then Continue For
                                 Using brFill As New SolidBrush(If(isHov, Color.Orange, Color.Cornsilk))
                                     g.FillRectangle(brFill, rFill)
                                 End Using
