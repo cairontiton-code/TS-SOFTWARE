@@ -2765,38 +2765,11 @@ Public Class FrameRenderer
                     End If
 
                     '=========================================================
-                    ' 5) CONTENUTI CELLE in SCREEN
-                    ' - Vetro / pannello / contenuti base cella
-                    ' - Deve avvenire PRIMA delle ante
+                    ' 5) CONTENUTI CELLE (vetro/anta/pannello)
                     '=========================================================
                     Dim stCells As GraphicsState = g.Save()
                     Try
                         g.ResetTransform()
-
-                        ' Riempi celle vuote con Cornsilk in screen coordinates
-                        Dim celleBase = If(view.Vista = TipoVista.Esterna, ctx.CelleEsterno, ctx.CelleInterno)
-                        If celleBase IsNot Nothing AndAlso celleBase.Count > 0 Then
-                            Dim csJson As String = If(modello IsNot Nothing, modello.CellsJson, "")
-                            For Each cb As FrameGeometryContext.CellaRenderNode In celleBase
-                                If cb Is Nothing OrElse cb.Rect.Width <= 0 OrElse cb.Rect.Height <= 0 Then Continue For
-                                If cb.CellId = 0 AndAlso celleBase.Count > 1 Then Continue For
-                                If CellHasGlass(csJson, cb.CellId) Then Continue For
-                                If CellHasAnta(csJson, cb.CellId) Then Continue For
-                                Dim pts() As PointF = {New PointF(cb.Rect.Left, cb.Rect.Top),
-                                                       New PointF(cb.Rect.Right, cb.Rect.Bottom)}
-                                mx.TransformPoints(pts)
-                                Dim rScreen As New RectangleF(pts(0).X, pts(0).Y,
-                                                              pts(1).X - pts(0).X,
-                                                              pts(1).Y - pts(0).Y)
-                                Dim isHoverCell As Boolean =
-                                    (view.HoverCellIndex >= 0 AndAlso view.HoverCellIndex < celleBase.Count AndAlso celleBase(view.HoverCellIndex).CellId = cb.CellId) OrElse
-                                    (cb.CellId = view.HoverAntaCellIndex AndAlso view.HoverAntaLato = AntaLatoHover.None)
-                                Using brCell As New SolidBrush(If(isHoverCell, Color.Orange, Color.Cornsilk))
-                                    g.FillRectangle(brCell, rScreen)
-                                End Using
-                            Next
-                        End If
-
                         ctx.HoverVetroIndex = view.HoverVetroCellIndex
                         CellEngine.DrawCellsContent_Screen(g, ctx, modello, view, mx)
                     Finally
@@ -2804,61 +2777,35 @@ Public Class FrameRenderer
                     End Try
 
                     '=========================================================
-                    ' 5B) CELLE HOVER (dopo CellEngine, screen coords)
+                    ' 5B) CELLE VUOTE: Cornsilk/Orange DOPO CellEngine
+                    ' Solo celle senza vetro e senza anta (celle da traversi)
                     '=========================================================
-                    Dim stCellsHover As GraphicsState = g.Save()
+                    Dim stCellsFill As GraphicsState = g.Save()
                     Try
                         g.ResetTransform()
-                        Dim celleHov = If(view.Vista = TipoVista.Esterna, ctx.CelleEsterno, ctx.CelleInterno)
-                        If celleHov IsNot Nothing AndAlso celleHov.Count > 0 AndAlso
-                           (view.HoverCellIndex >= 0 OrElse view.HoverAntaCellIndex >= 0) Then
-                            Dim csJson2 As String = If(modello IsNot Nothing, modello.CellsJson, "")
-                            For Each cb As FrameGeometryContext.CellaRenderNode In celleHov
+                        Dim celleFill = If(view.Vista = TipoVista.Esterna, ctx.CelleEsterno, ctx.CelleInterno)
+                        If celleFill IsNot Nothing AndAlso celleFill.Count > 1 Then
+                            Dim csJson As String = If(modello IsNot Nothing, modello.CellsJson, "")
+                            For i As Integer = 0 To celleFill.Count - 1
+                                Dim cb = celleFill(i)
                                 If cb Is Nothing OrElse cb.Rect.Width <= 0 OrElse cb.Rect.Height <= 0 Then Continue For
-                                If cb.CellId = 0 AndAlso celleHov.Count > 1 Then Continue For
-                                If CellHasGlass(csJson2, cb.CellId) Then Continue For
-                                If CellHasAnta(csJson2, cb.CellId) Then Continue For
-                                Dim isH As Boolean =
-                                    (view.HoverCellIndex >= 0 AndAlso view.HoverCellIndex < celleHov.Count AndAlso
-                                     celleHov(view.HoverCellIndex).CellId = cb.CellId) OrElse
-                                    (cb.CellId = view.HoverAntaCellIndex AndAlso view.HoverAntaLato = AntaLatoHover.None)
-                                If Not isH Then Continue For
-                                Dim pts2() As PointF = {New PointF(cb.Rect.Left, cb.Rect.Top),
-                                                        New PointF(cb.Rect.Right, cb.Rect.Bottom)}
-                                mx.TransformPoints(pts2)
-                                Dim rH As New RectangleF(pts2(0).X, pts2(0).Y,
-                                                         pts2(1).X - pts2(0).X,
-                                                         pts2(1).Y - pts2(0).Y)
-                                Using brCellH As New SolidBrush(Color.Orange)
-                                    g.FillRectangle(brCellH, rH)
+                                If cb.CellId = 0 Then Continue For
+                                If CellHasGlass(csJson, cb.CellId) Then Continue For
+                                If CellHasAnta(csJson, cb.CellId) Then Continue For
+                                Dim isHov As Boolean = (view.HoverCellIndex = i)
+                                Dim pts() As PointF = {New PointF(cb.Rect.Left, cb.Rect.Top),
+                                                       New PointF(cb.Rect.Right, cb.Rect.Bottom)}
+                                mx.TransformPoints(pts)
+                                Dim rFill As New RectangleF(pts(0).X, pts(0).Y,
+                                                            pts(1).X - pts(0).X,
+                                                            pts(1).Y - pts(0).Y)
+                                Using brFill As New SolidBrush(If(isHov, Color.Orange, Color.Cornsilk))
+                                    g.FillRectangle(brFill, rFill)
                                 End Using
                             Next
                         End If
                     Finally
-                        g.Restore(stCellsHover)
-                    End Try
-
-                    '=========================================================
-                    ' 5C) AREE VETRO ANTA: Cornsilk/Orange su slot vetro anta
-                    '=========================================================
-                    Dim stAntaVetro As GraphicsState = g.Save()
-                    Try
-                        g.ResetTransform()
-                        If ctx.AntaVetroHits IsNot Nothing AndAlso ctx.AntaVetroHits.Count > 0 Then
-                            Dim csJson3 As String = If(modello IsNot Nothing, modello.CellsJson, "")
-                            For i As Integer = 0 To ctx.AntaVetroHits.Count - 1
-                                Dim avh = ctx.AntaVetroHits(i)
-                                If CellHasGlass(csJson3, avh.CellIndex) Then Continue For
-                                Dim isHovAv As Boolean =
-                                    (avh.CellIndex = view.HoverAntaVetroCellIndex) OrElse
-                                    (avh.CellIndex = view.HoverAntaCellIndex AndAlso view.HoverAntaLato = AntaLatoHover.None)
-                                Using brAv As New SolidBrush(If(isHovAv, Color.Orange, Color.Cornsilk))
-                                    g.FillRectangle(brAv, avh.RectScreen)
-                                End Using
-                            Next
-                        End If
-                    Finally
-                        g.Restore(stAntaVetro)
+                        g.Restore(stCellsFill)
                     End Try
 
                     '=========================================================
