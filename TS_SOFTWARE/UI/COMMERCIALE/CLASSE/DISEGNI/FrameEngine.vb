@@ -2781,6 +2781,7 @@ Public Class FrameRenderer
                                 If cb Is Nothing OrElse cb.Rect.Width <= 0 OrElse cb.Rect.Height <= 0 Then Continue For
                                 If cb.CellId = 0 AndAlso celleBase.Count > 1 Then Continue For
                                 If CellHasGlass(csJson, cb.CellId) Then Continue For
+                                If CellHasAnta(csJson, cb.CellId) Then Continue For
                                 Dim pts() As PointF = {New PointF(cb.Rect.Left, cb.Rect.Top),
                                                        New PointF(cb.Rect.Right, cb.Rect.Bottom)}
                                 mx.TransformPoints(pts)
@@ -2816,6 +2817,7 @@ Public Class FrameRenderer
                                 If cb Is Nothing OrElse cb.Rect.Width <= 0 OrElse cb.Rect.Height <= 0 Then Continue For
                                 If cb.CellId = 0 AndAlso celleHov.Count > 1 Then Continue For
                                 If CellHasGlass(csJson2, cb.CellId) Then Continue For
+                                If CellHasAnta(csJson2, cb.CellId) Then Continue For
                                 Dim isH As Boolean =
                                     (view.HoverCellIndex >= 0 AndAlso view.HoverCellIndex < celleHov.Count AndAlso
                                      celleHov(view.HoverCellIndex).CellId = cb.CellId) OrElse
@@ -2834,6 +2836,29 @@ Public Class FrameRenderer
                         End If
                     Finally
                         g.Restore(stCellsHover)
+                    End Try
+
+                    '=========================================================
+                    ' 5C) AREE VETRO ANTA: Cornsilk/Orange su slot vetro anta
+                    '=========================================================
+                    Dim stAntaVetro As GraphicsState = g.Save()
+                    Try
+                        g.ResetTransform()
+                        If ctx.AntaVetroHits IsNot Nothing AndAlso ctx.AntaVetroHits.Count > 0 Then
+                            Dim csJson3 As String = If(modello IsNot Nothing, modello.CellsJson, "")
+                            For i As Integer = 0 To ctx.AntaVetroHits.Count - 1
+                                Dim avh = ctx.AntaVetroHits(i)
+                                If CellHasGlass(csJson3, avh.CellIndex) Then Continue For
+                                Dim isHovAv As Boolean =
+                                    (avh.CellIndex = view.HoverAntaVetroCellIndex) OrElse
+                                    (avh.CellIndex = view.HoverAntaCellIndex AndAlso view.HoverAntaLato = AntaLatoHover.None)
+                                Using brAv As New SolidBrush(If(isHovAv, Color.Orange, Color.Cornsilk))
+                                    g.FillRectangle(brAv, avh.RectScreen)
+                                End Using
+                            Next
+                        End If
+                    Finally
+                        g.Restore(stAntaVetro)
                     End Try
 
                     '=========================================================
@@ -3704,6 +3729,21 @@ Public Class FrameRenderer
         Next
 
     End Sub
+
+    Private Function CellHasAnta(cellsJson As String, cellIdx As Integer) As Boolean
+        If String.IsNullOrWhiteSpace(cellsJson) Then Return False
+        Try
+            Dim itV2 = TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.GetCell(cellsJson, cellIdx)
+            If itV2 Is Nothing OrElse itV2.Schema Is Nothing OrElse itV2.Schema.Modules Is Nothing Then Return False
+            For Each m As TS_SOFTWARE.CellsJsonV2.CellModule In itV2.Schema.Modules
+                If m IsNot Nothing AndAlso m.Enabled AndAlso
+                   m.Role = CInt(TS_SOFTWARE.CellsJsonV2.ModuleRoleV2.ANTA) Then Return True
+            Next
+            Return False
+        Catch
+            Return False
+        End Try
+    End Function
 
     Private Function CellHasGlass(cellsJson As String, cellIdx As Integer) As Boolean
         If String.IsNullOrWhiteSpace(cellsJson) Then Return False
