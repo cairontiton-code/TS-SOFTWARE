@@ -848,6 +848,30 @@ Public Class AntaRenderer
                         g.DrawPath(pnHover, pathHover)
                     End Using
                 End If
+
+                ' Ridisegna i lati adiacenti sopra per ripristinare gli angoli
+                Dim pathAdj1 As GraphicsPath = Nothing
+                Dim pathAdj2 As GraphicsPath = Nothing
+                Select Case ctx.HoverLato
+                    Case AntaLatoHover.Left, AntaLatoHover.Right
+                        pathAdj1 = ctx.PathAntaTop
+                        pathAdj2 = ctx.PathAntaBottom
+                    Case AntaLatoHover.Top, AntaLatoHover.Bottom
+                        pathAdj1 = ctx.PathAntaLeft
+                        pathAdj2 = ctx.PathAntaRight
+                End Select
+                If pathAdj1 IsNot Nothing AndAlso pathAdj1.PointCount > 0 Then
+                    Using brAdj As New SolidBrush(fillAnta)
+                        g.FillPath(brAdj, pathAdj1)
+                    End Using
+                    g.DrawPath(pnAnta, pathAdj1)
+                End If
+                If pathAdj2 IsNot Nothing AndAlso pathAdj2.PointCount > 0 Then
+                    Using brAdj As New SolidBrush(fillAnta)
+                        g.FillPath(brAdj, pathAdj2)
+                    End Using
+                    g.DrawPath(pnAnta, pathAdj2)
+                End If
             End If
 
         End Using
