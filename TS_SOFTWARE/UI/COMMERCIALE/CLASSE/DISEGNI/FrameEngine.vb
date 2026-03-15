@@ -3272,9 +3272,35 @@ Public Class FrameRenderer
                             ElseIf antaInput.CellIndex = view.HoverAntaCellIndex AndAlso
                                antaInput.AntaIndexInCell = view.HoverAntaModuleIndex Then
 
-                                antaInput.HoverPart = AntaPartType.Anta
-                                antaInput.HoverLato = view.HoverAntaLato
-                                isTarget = True
+                                If view.HoverAntaLato <> AntaLatoHover.None Then
+
+                                    ' Disegna SOLO il profilo specifico sopra tutto (senza ridisegnare l'anta intera)
+                                    Dim ctxLato As AntaGeometryContext = (New AntaGeometryBuilder()).Build(antaInput)
+                                    If ctxLato IsNot Nothing Then
+                                        Dim pathLato As GraphicsPath = Nothing
+                                        Select Case view.HoverAntaLato
+                                            Case AntaLatoHover.Top    : pathLato = ctxLato.PathAntaTop
+                                            Case AntaLatoHover.Bottom : pathLato = ctxLato.PathAntaBottom
+                                            Case AntaLatoHover.Left   : pathLato = ctxLato.PathAntaLeft
+                                            Case AntaLatoHover.Right  : pathLato = ctxLato.PathAntaRight
+                                        End Select
+                                        If pathLato IsNot Nothing AndAlso pathLato.PointCount > 0 Then
+                                            Using brH As New SolidBrush(Color.Orange),
+                                                  pnH As New Pen(Color.DarkOrange, 3.0F)
+                                                pnH.LineJoin = LineJoin.Miter
+                                                pnH.MiterLimit = 2.0F
+                                                g.FillPath(brH, pathLato)
+                                                g.DrawPath(pnH, pathLato)
+                                            End Using
+                                        End If
+                                    End If
+                                    Exit For
+
+                                Else
+                                    antaInput.HoverPart = AntaPartType.Anta
+                                    antaInput.HoverLato = AntaLatoHover.None
+                                    isTarget = True
+                                End If
 
                             End If
 

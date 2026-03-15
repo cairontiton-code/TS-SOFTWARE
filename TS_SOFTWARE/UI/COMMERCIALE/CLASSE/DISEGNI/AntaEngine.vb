@@ -801,77 +801,42 @@ Public Class AntaRenderer
             pnAnta.LineJoin = LineJoin.Miter
             pnAnta.MiterLimit = 2.0F
 
-            ' Disegna tutti i lati con colore normale
+            Dim fillTop As Color = fillAnta
+            Dim fillRight As Color = fillAnta
+            Dim fillBottom As Color = fillAnta
+            Dim fillLeft As Color = fillAnta
+
+            If ctx.HoverLato = AntaLatoHover.Top Then fillTop = Color.Orange
+            If ctx.HoverLato = AntaLatoHover.Right Then fillRight = Color.Orange
+            If ctx.HoverLato = AntaLatoHover.Bottom Then fillBottom = Color.Orange
+            If ctx.HoverLato = AntaLatoHover.Left Then fillLeft = Color.Orange
+
             If ctx.PathAntaTop IsNot Nothing AndAlso ctx.PathAntaTop.PointCount > 0 Then
-                Using brTop As New SolidBrush(fillAnta)
+                Using brTop As New SolidBrush(fillTop)
                     g.FillPath(brTop, ctx.PathAntaTop)
                 End Using
                 g.DrawPath(pnAnta, ctx.PathAntaTop)
             End If
 
             If ctx.PathAntaBottom IsNot Nothing AndAlso ctx.PathAntaBottom.PointCount > 0 Then
-                Using brBottom As New SolidBrush(fillAnta)
+                Using brBottom As New SolidBrush(fillBottom)
                     g.FillPath(brBottom, ctx.PathAntaBottom)
                 End Using
                 g.DrawPath(pnAnta, ctx.PathAntaBottom)
             End If
 
             If ctx.PathAntaLeft IsNot Nothing AndAlso ctx.PathAntaLeft.PointCount > 0 Then
-                Using brLeft As New SolidBrush(fillAnta)
+                Using brLeft As New SolidBrush(fillLeft)
                     g.FillPath(brLeft, ctx.PathAntaLeft)
                 End Using
                 g.DrawPath(pnAnta, ctx.PathAntaLeft)
             End If
 
             If ctx.PathAntaRight IsNot Nothing AndAlso ctx.PathAntaRight.PointCount > 0 Then
-                Using brRight As New SolidBrush(fillAnta)
+                Using brRight As New SolidBrush(fillRight)
                     g.FillPath(brRight, ctx.PathAntaRight)
                 End Using
                 g.DrawPath(pnAnta, ctx.PathAntaRight)
-            End If
-
-            ' Ridisegna SOLO il lato hovered sopra tutti gli altri
-            If ctx.HoverLato <> AntaLatoHover.None Then
-                Dim pathHover As GraphicsPath = Nothing
-                Select Case ctx.HoverLato
-                    Case AntaLatoHover.Top : pathHover = ctx.PathAntaTop
-                    Case AntaLatoHover.Bottom : pathHover = ctx.PathAntaBottom
-                    Case AntaLatoHover.Left : pathHover = ctx.PathAntaLeft
-                    Case AntaLatoHover.Right : pathHover = ctx.PathAntaRight
-                End Select
-                If pathHover IsNot Nothing AndAlso pathHover.PointCount > 0 Then
-                    Using brHover As New SolidBrush(Color.Orange),
-                          pnHover As New Pen(Color.DarkOrange, 3.0F)
-                        pnHover.LineJoin = LineJoin.Miter
-                        pnHover.MiterLimit = 2.0F
-                        g.FillPath(brHover, pathHover)
-                        g.DrawPath(pnHover, pathHover)
-                    End Using
-                End If
-
-                ' Ridisegna i lati adiacenti sopra per ripristinare gli angoli
-                Dim pathAdj1 As GraphicsPath = Nothing
-                Dim pathAdj2 As GraphicsPath = Nothing
-                Select Case ctx.HoverLato
-                    Case AntaLatoHover.Left, AntaLatoHover.Right
-                        pathAdj1 = ctx.PathAntaTop
-                        pathAdj2 = ctx.PathAntaBottom
-                    Case AntaLatoHover.Top, AntaLatoHover.Bottom
-                        pathAdj1 = ctx.PathAntaLeft
-                        pathAdj2 = ctx.PathAntaRight
-                End Select
-                If pathAdj1 IsNot Nothing AndAlso pathAdj1.PointCount > 0 Then
-                    Using brAdj As New SolidBrush(fillAnta)
-                        g.FillPath(brAdj, pathAdj1)
-                    End Using
-                    g.DrawPath(pnAnta, pathAdj1)
-                End If
-                If pathAdj2 IsNot Nothing AndAlso pathAdj2.PointCount > 0 Then
-                    Using brAdj As New SolidBrush(fillAnta)
-                        g.FillPath(brAdj, pathAdj2)
-                    End Using
-                    g.DrawPath(pnAnta, pathAdj2)
-                End If
             End If
 
         End Using
