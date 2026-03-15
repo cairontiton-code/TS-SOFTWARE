@@ -1,3 +1,6 @@
+# Vecchio git disabilitato
+.git_disabled/
+
 # Compilati
 bin/
 obj/
