@@ -1192,7 +1192,8 @@ Handles picVistaInternaEsterna.MouseMove
        nuovoHoverCellIndex < 0 AndAlso
        nuovoHoverQuoteIndex < 0 AndAlso
        Not nuovoHoverLato.HasValue AndAlso
-       Not hoverSuCellaConAnta Then
+       Not hoverSuCellaConAnta AndAlso
+       (_ctxLast.CelleInterno Is Nothing OrElse _ctxLast.CelleInterno.Count = 0) Then
 
             Dim rRootLogic As RectangleF = _ctxLast.RectRootInterno
             If rRootLogic.Width > 0 AndAlso rRootLogic.Height > 0 Then
