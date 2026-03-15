@@ -1,0 +1,18 @@
+# Compilati
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Pacchetti NuGet
+packages/
+
+# Database locale
+*.sqlite
+*.db
+
+# File temporanei
+*.tmp
+*.log
+Thumbs.db

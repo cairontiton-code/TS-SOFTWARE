@@ -1,0 +1,546 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{B19C2D81-8EE0-4B55-834B-A4225CA18943}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <StartupObject>TS_SOFTWARE.My.MyApplication</StartupObject>
+    <RootNamespace>TS_SOFTWARE</RootNamespace>
+    <AssemblyName>TS_SOFTWARE</AssemblyName>
+    <FileAlignment>512</FileAlignment>
+    <MyType>WindowsForms</MyType>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <Deterministic>true</Deterministic>
+    <NuGetPackageImportStamp>
+    </NuGetPackageImportStamp>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>x86</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <DefineDebug>true</DefineDebug>
+    <DefineTrace>true</DefineTrace>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DocumentationFile>TS_SOFTWARE.xml</DocumentationFile>
+    <NoWarn>42016,41999,42017,42018,42019,42032,42036,42020,42021,42022</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <DefineDebug>false</DefineDebug>
+    <DefineTrace>true</DefineTrace>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DocumentationFile>TS_SOFTWARE.xml</DocumentationFile>
+    <NoWarn>42016,41999,42017,42018,42019,42032,42036,42020,42021,42022</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OptionExplicit>On</OptionExplicit>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OptionCompare>Binary</OptionCompare>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OptionStrict>Off</OptionStrict>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OptionInfer>On</OptionInfer>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.Bcl.AsyncInterfaces, Version=10.0.0.3, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Bcl.AsyncInterfaces.10.0.3\lib\net462\Microsoft.Bcl.AsyncInterfaces.dll</HintPath>
+    </Reference>
+    <Reference Include="netDxf, Version=2023.11.10.0, Culture=neutral, PublicKeyToken=618c63290969e781, processorArchitecture=MSIL">
+      <HintPath>..\packages\netDxf.2023.11.10\lib\net48\netDxf.dll</HintPath>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Buffers, Version=4.0.5.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Buffers.4.6.1\lib\net462\System.Buffers.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Data" />
+    <Reference Include="System.Data.SQLite, Version=1.0.119.0, Culture=neutral, PublicKeyToken=db937bc2d44ff139, processorArchitecture=MSIL">
+      <HintPath>..\packages\Stub.System.Data.SQLite.Core.NetFramework.1.0.119.0\lib\net46\System.Data.SQLite.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Deployment" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Pipelines, Version=10.0.0.3, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.IO.Pipelines.10.0.3\lib\net462\System.IO.Pipelines.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Memory, Version=4.0.5.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Memory.4.6.3\lib\net462\System.Memory.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Numerics" />
+    <Reference Include="System.Numerics.Vectors, Version=4.1.6.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Numerics.Vectors.4.6.1\lib\net462\System.Numerics.Vectors.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Runtime.CompilerServices.Unsafe, Version=6.0.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Runtime.CompilerServices.Unsafe.6.1.2\lib\net462\System.Runtime.CompilerServices.Unsafe.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Text.Encodings.Web, Version=10.0.0.3, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Text.Encodings.Web.10.0.3\lib\net462\System.Text.Encodings.Web.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Text.Json, Version=10.0.0.3, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Text.Json.10.0.3\lib\net462\System.Text.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Threading.Tasks.Extensions, Version=4.2.4.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Threading.Tasks.Extensions.4.6.3\lib\net462\System.Threading.Tasks.Extensions.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Transactions" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="zxing, Version=0.16.11.0, Culture=neutral, PublicKeyToken=4e88037ac681fe60, processorArchitecture=MSIL">
+      <HintPath>..\packages\ZXing.Net.0.16.11\lib\net48\zxing.dll</HintPath>
+    </Reference>
+    <Reference Include="zxing.presentation, Version=0.16.11.0, Culture=neutral, PublicKeyToken=4e88037ac681fe60, processorArchitecture=MSIL">
+      <HintPath>..\packages\ZXing.Net.0.16.11\lib\net48\zxing.presentation.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Import Include="Microsoft.VisualBasic" />
+    <Import Include="System" />
+    <Import Include="System.Collections" />
+    <Import Include="System.Collections.Generic" />
+    <Import Include="System.Data" />
+    <Import Include="System.Drawing" />
+    <Import Include="System.Diagnostics" />
+    <Import Include="System.Windows.Forms" />
+    <Import Include="System.Linq" />
+    <Import Include="System.Xml.Linq" />
+    <Import Include="System.Threading.Tasks" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Core\AppConfig.vb" />
+    <Compile Include="Core\AuditLogger.vb" />
+    <Compile Include="Core\RicercaConfig.vb" />
+    <Compile Include="Core\SessioneUtente.vb" />
+    <Compile Include="Data\DatabaseInitializer.vb" />
+    <Compile Include="Form1.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Form1.Designer.vb">
+      <DependentUpon>Form1.vb</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmTestDxfZero.Designer.vb">
+      <DependentUpon>FrmTestDxfZero.vb</DependentUpon>
+    </Compile>
+    <Compile Include="FrmTestDxfZero.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Models\DatabaseHelper.vb" />
+    <Compile Include="My Project\AssemblyInfo.vb" />
+    <Compile Include="My Project\Application.Designer.vb">
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Application.myapp</DependentUpon>
+    </Compile>
+    <Compile Include="My Project\Resources.Designer.vb">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+    <Compile Include="My Project\Settings.Designer.vb">
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+    </Compile>
+    <Compile Include="UI\ANAGRAFE\FrmAgente.Designer.vb">
+      <DependentUpon>FrmAgente.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\ANAGRAFE\FrmAgente.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\ANAGRAFE\FrmClienti.Designer.vb">
+      <DependentUpon>FrmClienti.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\ANAGRAFE\FrmClienti.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\ANAGRAFE\FrmCondizioniPagamento.Designer.vb">
+      <DependentUpon>FrmCondizioniPagamento.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\ANAGRAFE\FrmCondizioniPagamento.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\ANAGRAFE\FrmFornitori.Designer.vb">
+      <DependentUpon>FrmFornitori.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\ANAGRAFE\FrmFornitori.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\ANAGRAFE\FrmMetodiPagamento.Designer.vb">
+      <DependentUpon>FrmMetodiPagamento.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\ANAGRAFE\FrmMetodiPagamento.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\AntaEngine.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\AntaLayoutEngine.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\FerramentaRulesEngine.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\FrameEngine.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\FrameRules.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\FrameSegmentsCalculator.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\ManigliaEngine.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\ManiglieRepository.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\ModelliManiglie.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\PROFILI\AccoppiatoriJson.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\PROFILI\CellEngine.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\PROFILI\DivisioniQuoteHelper.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\PROFILI\FrameCell.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\PROFILI\JsonCellsContent.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\PROFILI\JsonCellsContentV2.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\PROFILI\jsonMontanteTraverso.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\PROFILI\MisureProfilo.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\PROFILI\QuoteEngine.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\SchemaModuliLayoutEngine.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\HELPRBANCO\CatalogoRepository.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\HELPRBANCO\CutListStagingService.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\HELPRBANCO\DbSchemaManager.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\HELPRBANCO\ElementiRepository.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\ProfiliRepository.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\ModelloElemento.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\OrigineApertura.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\SqliteColoriProvider.vb" />
+    <Compile Include="UI\COMMERCIALE\FrmDettaglioElemento.Designer.vb">
+      <DependentUpon>FrmDettaglioElemento.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\COMMERCIALE\FrmDettaglioElemento.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\COMMERCIALE\FrmDettaglioElementoOfferta.Designer.vb">
+      <DependentUpon>FrmDettaglioElementoOfferta.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\COMMERCIALE\FrmDettaglioElementoOfferta.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\COMMERCIALE\FrmModificaMisure.Designer.vb">
+      <DependentUpon>FrmModificaMisure.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\COMMERCIALE\FrmModificaMisure.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\COMMERCIALE\FrmPianificazione.Designer.vb">
+      <DependentUpon>FrmPianificazione.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\COMMERCIALE\FrmPianificazione.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\COMMERCIALE\FrmSceltaAntaProvvisoria.Designer.vb">
+      <DependentUpon>FrmSceltaAntaProvvisoria.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\COMMERCIALE\FrmSceltaAntaProvvisoria.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\COMMERCIALE\FrmTagliaZeta.Designer.vb">
+      <DependentUpon>FrmTagliaZeta.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\COMMERCIALE\FrmTagliaZeta.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\FrmGestioneUtenti.Designer.vb">
+      <DependentUpon>FrmGestioneUtenti.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\FrmGestioneUtenti.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\FrmLogin.Designer.vb">
+      <DependentUpon>FrmLogin.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\FrmLogin.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\FrmRicercaGenerica.Designer.vb">
+      <DependentUpon>FrmRicercaGenerica.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\FrmRicercaGenerica.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\FrmSetupDatabase.Designer.vb">
+      <DependentUpon>FrmSetupDatabase.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\FrmSetupDatabase.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmAnagrafeColori.Designer.vb">
+      <DependentUpon>FrmAnagrafeColori.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmAnagrafeColori.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmAnagrafePellicole.Designer.vb">
+      <DependentUpon>FrmAnagrafePellicole.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmAnagrafePellicole.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmAnagrafeVetro.Designer.vb">
+      <DependentUpon>FrmAnagrafeVetro.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmAnagrafeVetro.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmComposizioneProfilo.Designer.vb">
+      <DependentUpon>FrmComposizioneProfilo.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmComposizioneProfilo.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmGruppiProfili.Designer.vb">
+      <DependentUpon>FrmGruppiProfili.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmGruppiProfili.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmMateriaPrima.Designer.vb">
+      <DependentUpon>FrmMateriaPrima.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmMateriaPrima.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmProfili.Designer.vb">
+      <DependentUpon>FrmProfili.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmProfili.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmProfiliAcquisto.Designer.vb">
+      <DependentUpon>FrmProfiliAcquisto.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmProfiliAcquisto.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmRegoleLavorazione.Designer.vb">
+      <DependentUpon>FrmRegoleLavorazione.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmRegoleLavorazione.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmRegoleMateriaPrima.Designer.vb">
+      <DependentUpon>FrmRegoleMateriaPrima.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmRegoleMateriaPrima.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmRegoleTaglioProfilo.Designer.vb">
+      <DependentUpon>FrmRegoleTaglioProfilo.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\TECNICO\FrmRegoleTaglioProfilo.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\TECNICO\UC_TaglioComponenti.Designer.vb">
+      <DependentUpon>UC_TaglioComponenti.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\TECNICO\UC_TaglioComponenti.vb">
+      <SubType>UserControl</SubType>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Form1.resx">
+      <DependentUpon>Form1.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FrmTestDxfZero.resx">
+      <DependentUpon>FrmTestDxfZero.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="My Project\Resources.resx">
+      <Generator>VbMyResourcesResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.vb</LastGenOutput>
+      <CustomToolNamespace>My.Resources</CustomToolNamespace>
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\ANAGRAFE\FrmAgente.resx">
+      <DependentUpon>FrmAgente.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\ANAGRAFE\FrmClienti.resx">
+      <DependentUpon>FrmClienti.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\ANAGRAFE\FrmCondizioniPagamento.resx">
+      <DependentUpon>FrmCondizioniPagamento.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\ANAGRAFE\FrmFornitori.resx">
+      <DependentUpon>FrmFornitori.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\ANAGRAFE\FrmMetodiPagamento.resx">
+      <DependentUpon>FrmMetodiPagamento.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\COMMERCIALE\FrmDettaglioElemento.resx">
+      <DependentUpon>FrmDettaglioElemento.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\COMMERCIALE\FrmDettaglioElementoOfferta.resx">
+      <DependentUpon>FrmDettaglioElementoOfferta.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\COMMERCIALE\FrmModificaMisure.resx">
+      <DependentUpon>FrmModificaMisure.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\COMMERCIALE\FrmPianificazione.resx">
+      <DependentUpon>FrmPianificazione.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\COMMERCIALE\FrmSceltaAntaProvvisoria.resx">
+      <DependentUpon>FrmSceltaAntaProvvisoria.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\COMMERCIALE\FrmTagliaZeta.resx">
+      <DependentUpon>FrmTagliaZeta.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\FrmGestioneUtenti.resx">
+      <DependentUpon>FrmGestioneUtenti.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\FrmLogin.resx">
+      <DependentUpon>FrmLogin.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\FrmRicercaGenerica.resx">
+      <DependentUpon>FrmRicercaGenerica.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\FrmSetupDatabase.resx">
+      <DependentUpon>FrmSetupDatabase.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\TECNICO\FrmAnagrafeColori.resx">
+      <DependentUpon>FrmAnagrafeColori.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\TECNICO\FrmAnagrafePellicole.resx">
+      <DependentUpon>FrmAnagrafePellicole.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\TECNICO\FrmAnagrafeVetro.resx">
+      <DependentUpon>FrmAnagrafeVetro.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\TECNICO\FrmComposizioneProfilo.resx">
+      <DependentUpon>FrmComposizioneProfilo.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\TECNICO\FrmGruppiProfili.resx">
+      <DependentUpon>FrmGruppiProfili.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\TECNICO\FrmMateriaPrima.resx">
+      <DependentUpon>FrmMateriaPrima.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\TECNICO\FrmProfili.resx">
+      <DependentUpon>FrmProfili.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\TECNICO\FrmProfiliAcquisto.resx">
+      <DependentUpon>FrmProfiliAcquisto.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\TECNICO\FrmRegoleLavorazione.resx">
+      <DependentUpon>FrmRegoleLavorazione.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\TECNICO\FrmRegoleMateriaPrima.resx">
+      <DependentUpon>FrmRegoleMateriaPrima.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\TECNICO\FrmRegoleTaglioProfilo.resx">
+      <DependentUpon>FrmRegoleTaglioProfilo.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\TECNICO\UC_TaglioComponenti.resx">
+      <DependentUpon>UC_TaglioComponenti.vb</DependentUpon>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="My Project\Application.myapp">
+      <Generator>MyApplicationCodeGenerator</Generator>
+      <LastGenOutput>Application.Designer.vb</LastGenOutput>
+    </None>
+    <None Include="My Project\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <CustomToolNamespace>My</CustomToolNamespace>
+      <LastGenOutput>Settings.Designer.vb</LastGenOutput>
+    </None>
+    <None Include="App.config" />
+    <None Include="packages.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icons8-forbice-53.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icons8-ricerca-48.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icons8-annulla-48.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icons8-più-48.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icons8-ricerca-481.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icons8-rimuovi-48.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icons8-salva-48 %281%29.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icons8-uscita-40.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icons8-modificare-48.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icons8-informazioni-50.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\BARRA_TAGLIO.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\BARRA_TAGLIO1.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\BARRA_TAGLIO2.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icons8-lego-64.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\accopiatore.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icons8-cestino-della-spazzatura-94.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\Taglio Singlo.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\Taglio Totale.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\Taglio Singlo1.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\ico_montante.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\ico_traverso.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\ICON_ACCOPIATORE.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\ico_vetro.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\ico_pannello.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icon_anta.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icons8-freccia-comprimi-64.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icons8-freccia-espandi-64.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\icon_FermaVetro.png" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.VisualBasic.targets" />
+  <Import Project="..\packages\Stub.System.Data.SQLite.Core.NetFramework.1.0.119.0\build\net46\Stub.System.Data.SQLite.Core.NetFramework.targets" Condition="Exists('..\packages\Stub.System.Data.SQLite.Core.NetFramework.1.0.119.0\build\net46\Stub.System.Data.SQLite.Core.NetFramework.targets')" />
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ErrorText>Questo progetto fa riferimento a uno o più pacchetti NuGet che non sono presenti in questo computer. Usare lo strumento di ripristino dei pacchetti NuGet per scaricarli. Per altre informazioni, vedere http://go.microsoft.com/fwlink/?LinkID=322105. Il file mancante è {0}.</ErrorText>
+    </PropertyGroup>
+    <Error Condition="!Exists('..\packages\Stub.System.Data.SQLite.Core.NetFramework.1.0.119.0\build\net46\Stub.System.Data.SQLite.Core.NetFramework.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Stub.System.Data.SQLite.Core.NetFramework.1.0.119.0\build\net46\Stub.System.Data.SQLite.Core.NetFramework.targets'))" />
+    <Error Condition="!Exists('..\packages\System.ValueTuple.4.6.1\build\net471\System.ValueTuple.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\System.ValueTuple.4.6.1\build\net471\System.ValueTuple.targets'))" />
+  </Target>
+  <Import Project="..\packages\System.ValueTuple.4.6.1\build\net471\System.ValueTuple.targets" Condition="Exists('..\packages\System.ValueTuple.4.6.1\build\net471\System.ValueTuple.targets')" />
+</Project>
