@@ -3629,6 +3629,7 @@ Public Class FrameRenderer
         For i As Integer = 0 To celle.Count - 1
             Dim c = celle(i)
             If c Is Nothing Then Continue For
+            If c.CellId = 0 AndAlso celle.Count > 1 Then Continue For
             If c.Rect.Width <= 0 OrElse c.Rect.Height <= 0 Then Continue For
 
             If CellHasGlass(csJson, c.CellId) Then Continue For
