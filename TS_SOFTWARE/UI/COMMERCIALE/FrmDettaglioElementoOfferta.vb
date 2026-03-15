@@ -4273,6 +4273,7 @@ WHERE id_usuario = @idu
             ctx.CelleInterno.Clear()
         End If
 
+        Dim leafIdx As Integer = 0
         For Each leaf In leaves
             If leaf Is Nothing Then Continue For
 
@@ -4280,11 +4281,13 @@ WHERE id_usuario = @idu
             If rr.Width <= 0 OrElse rr.Height <= 0 Then Continue For
 
             Dim c As New FrameGeometryContext.CellaRenderNode()
+            c.CellId = leafIdx
             c.Rect = rr
             c.Path = New GraphicsPath(FillMode.Winding)
             c.Path.AddRectangle(rr)
 
             ctx.CelleInterno.Add(c)
+            leafIdx += 1
         Next
 
         '========================================================
