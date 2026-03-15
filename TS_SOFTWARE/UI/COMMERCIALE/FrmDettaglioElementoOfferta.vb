@@ -1085,32 +1085,32 @@ Handles picVistaInternaEsterna.MouseMove
             Dim celle As List(Of FrameGeometryContext.CellaRenderNode) =
         If(view.Vista = TipoVista.Esterna, _ctxLast.CelleEsterno, _ctxLast.CelleInterno)
 
-            If celle IsNot Nothing AndAlso celle.Count > 0 Then
+                If celle IsNot Nothing AndAlso celle.Count > 1 Then
 
-                Dim rRoot As RectangleF = _ctxLast.RectRootInterno
+                    Dim rRoot As RectangleF = _ctxLast.RectRootInterno
 
-                If rRoot.Width > 0 AndAlso rRoot.Height > 0 AndAlso rRoot.Contains(ptWorldLogic) Then
+                    If rRoot.Width > 0 AndAlso rRoot.Height > 0 AndAlso rRoot.Contains(ptWorldLogic) Then
 
-                    For i As Integer = 0 To celle.Count - 1
-                        Dim c As FrameGeometryContext.CellaRenderNode = celle(i)
+                        For i As Integer = 0 To celle.Count - 1
+                            Dim c As FrameGeometryContext.CellaRenderNode = celle(i)
 
-                        If c Is Nothing Then Continue For
-                        If c.Rect.Width <= 0 OrElse c.Rect.Height <= 0 Then Continue For
-                        If Not c.Rect.Contains(ptWorldLogic) Then Continue For
+                            If c Is Nothing Then Continue For
+                            If c.Rect.Width <= 0 OrElse c.Rect.Height <= 0 Then Continue For
+                            If Not c.Rect.Contains(ptWorldLogic) Then Continue For
 
-                        If c.Path IsNot Nothing AndAlso c.Path.PointCount > 0 Then
-                            If c.Path.IsVisible(ptWorldLogic) Then
+                            If c.Path IsNot Nothing AndAlso c.Path.PointCount > 0 Then
+                                If c.Path.IsVisible(ptWorldLogic) Then
+                                    nuovoHoverCellIndex = i
+                                    Exit For
+                                End If
+                            Else
                                 nuovoHoverCellIndex = i
                                 Exit For
                             End If
-                        Else
-                            nuovoHoverCellIndex = i
-                            Exit For
-                        End If
-                    Next
+                        Next
 
+                    End If
                 End If
-            End If
 
         End If
 
