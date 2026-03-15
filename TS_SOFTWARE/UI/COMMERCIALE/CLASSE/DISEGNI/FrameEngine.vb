@@ -3405,38 +3405,38 @@ Public Class FrameRenderer
             startIndex:=idx
         )
 
-                    '=========================================================
-                    ' LAST) Celle vuote Cornsilk/Orange - ultimo passo (nulla può coprirle)
-                    '=========================================================
-                    Dim stLast As GraphicsState = g.Save()
-                    Try
-                        g.ResetTransform()
-                        Dim celleLast = If(view.Vista = TipoVista.Esterna, ctx.CelleEsterno, ctx.CelleInterno)
-                        If celleLast IsNot Nothing AndAlso celleLast.Count > 1 Then
-                            Dim csJsonLast As String = If(modello IsNot Nothing, modello.CellsJson, "")
-                            For i As Integer = 0 To celleLast.Count - 1
-                                Dim cb = celleLast(i)
-                                If cb Is Nothing OrElse cb.Rect.Width <= 0 OrElse cb.Rect.Height <= 0 Then Continue For
-                                If CellHasGlass(csJsonLast, cb.CellId) Then Continue For
-                                If CellHasAnta(csJsonLast, cb.CellId) Then Continue For
-                                Dim pts() As PointF = {New PointF(cb.Rect.Left, cb.Rect.Top),
+            '=========================================================
+            ' LAST) Celle vuote Cornsilk/Orange - ultimo passo (nulla può coprirle)
+            '=========================================================
+            Dim stLast As GraphicsState = g.Save()
+            Try
+                g.ResetTransform()
+                Dim celleLast = If(view.Vista = TipoVista.Esterna, ctx.CelleEsterno, ctx.CelleInterno)
+                If celleLast IsNot Nothing AndAlso celleLast.Count > 1 Then
+                    Dim csJsonLast As String = If(modello IsNot Nothing, modello.CellsJson, "")
+                    For i As Integer = 0 To celleLast.Count - 1
+                        Dim cb = celleLast(i)
+                        If cb Is Nothing OrElse cb.Rect.Width <= 0 OrElse cb.Rect.Height <= 0 Then Continue For
+                        If CellHasGlass(csJsonLast, cb.CellId) Then Continue For
+                        If CellHasAnta(csJsonLast, cb.CellId) Then Continue For
+                        Dim pts() As PointF = {New PointF(cb.Rect.Left, cb.Rect.Top),
                                                        New PointF(cb.Rect.Right, cb.Rect.Bottom)}
-                                mx.TransformPoints(pts)
-                                Dim x1L As Single = Math.Min(pts(0).X, pts(1).X)
-                                Dim y1L As Single = Math.Min(pts(0).Y, pts(1).Y)
-                                Dim x2L As Single = Math.Max(pts(0).X, pts(1).X)
-                                Dim y2L As Single = Math.Max(pts(0).Y, pts(1).Y)
-                                If x2L - x1L <= 0 OrElse y2L - y1L <= 0 Then Continue For
-                                Dim rL As New RectangleF(x1L, y1L, x2L - x1L, y2L - y1L)
-                                Dim isHovL As Boolean = (view.HoverCellIndex = i)
-                                Using brL As New SolidBrush(If(isHovL, Color.Orange, Color.Cornsilk))
-                                    g.FillRectangle(brL, rL)
-                                End Using
-                            Next
-                        End If
-                    Finally
-                        g.Restore(stLast)
-                    End Try
+                        mx.TransformPoints(pts)
+                        Dim x1L As Single = Math.Min(pts(0).X, pts(1).X)
+                        Dim y1L As Single = Math.Min(pts(0).Y, pts(1).Y)
+                        Dim x2L As Single = Math.Max(pts(0).X, pts(1).X)
+                        Dim y2L As Single = Math.Max(pts(0).Y, pts(1).Y)
+                        If x2L - x1L <= 0 OrElse y2L - y1L <= 0 Then Continue For
+                        Dim rL As New RectangleF(x1L, y1L, x2L - x1L, y2L - y1L)
+                        Dim isHovL As Boolean = (view.HoverCellIndex = i)
+                        Using brL As New SolidBrush(If(isHovL, Color.Orange, Color.Cornsilk))
+                            g.FillRectangle(brL, rL)
+                        End Using
+                    Next
+                End If
+            Finally
+                g.Restore(stLast)
+            End Try
 
             idx = DisegnaQuoteDivisioni_Screen(
             g:=g,
@@ -3448,37 +3448,60 @@ Public Class FrameRenderer
             startIndex:=idx
         )
 
+            '=========================================================
+            ' LAST) Celle vuote Cornsilk/Orange - DOPO TUTTO
+            '=========================================================
+            Dim stFin As GraphicsState = g.Save()
+            Try
+                g.ResetTransform()
+                Dim celleFin = If(view.Vista = TipoVista.Esterna, ctx.CelleEsterno, ctx.CelleInterno)
+                If celleFin IsNot Nothing AndAlso celleFin.Count > 1 Then
+                    Dim csJsonFin As String = If(modello IsNot Nothing, modello.CellsJson, "")
+                    For i As Integer = 0 To celleFin.Count - 1
+                        Dim cb = celleFin(i)
+                        If cb Is Nothing OrElse cb.Rect.Width <= 0 OrElse cb.Rect.Height <= 0 Then Continue For
+                        If CellHasGlass(csJsonFin, cb.CellId) Then Continue For
+                        If CellHasAnta(csJsonFin, cb.CellId) Then Continue For
+                        Dim pts() As PointF = {New PointF(cb.Rect.Left, cb.Rect.Top),
+                                                       New PointF(cb.Rect.Right, cb.Rect.Bottom)}
+                        mx.TransformPoints(pts)
+                        Dim x1F As Single = Math.Min(pts(0).X, pts(1).X)
+                        Dim y1F As Single = Math.Min(pts(0).Y, pts(1).Y)
+                        Dim x2F As Single = Math.Max(pts(0).X, pts(1).X)
+                        Dim y2F As Single = Math.Max(pts(0).Y, pts(1).Y)
+                        If x2F - x1F <= 0 OrElse y2F - y1F <= 0 Then Continue For
+                        Dim rF As New RectangleF(x1F, y1F, x2F - x1F, y2F - y1F)
+                        Dim isHovF As Boolean = (view.HoverCellIndex = i)
+                        Using brF As New SolidBrush(If(isHovF, Color.Orange, Color.Cornsilk))
+                            g.FillRectangle(brF, rF)
+                        End Using
+                    Next
+                End If
+            Finally
+                g.Restore(stFin)
+            End Try
+
                     '=========================================================
-                    ' LAST) Celle vuote Cornsilk/Orange - DOPO TUTTO
+                    ' LAST2) Slot vetro anta - Cornsilk/Orange DOPO TUTTO
                     '=========================================================
-                    Dim stFin As GraphicsState = g.Save()
+                    Dim stAv As GraphicsState = g.Save()
                     Try
                         g.ResetTransform()
-                        Dim celleFin = If(view.Vista = TipoVista.Esterna, ctx.CelleEsterno, ctx.CelleInterno)
-                        If celleFin IsNot Nothing AndAlso celleFin.Count > 1 Then
-                            Dim csJsonFin As String = If(modello IsNot Nothing, modello.CellsJson, "")
-                            For i As Integer = 0 To celleFin.Count - 1
-                                Dim cb = celleFin(i)
-                                If cb Is Nothing OrElse cb.Rect.Width <= 0 OrElse cb.Rect.Height <= 0 Then Continue For
-                                If CellHasGlass(csJsonFin, cb.CellId) Then Continue For
-                                If CellHasAnta(csJsonFin, cb.CellId) Then Continue For
-                                Dim pts() As PointF = {New PointF(cb.Rect.Left, cb.Rect.Top),
-                                                       New PointF(cb.Rect.Right, cb.Rect.Bottom)}
-                                mx.TransformPoints(pts)
-                                Dim x1F As Single = Math.Min(pts(0).X, pts(1).X)
-                                Dim y1F As Single = Math.Min(pts(0).Y, pts(1).Y)
-                                Dim x2F As Single = Math.Max(pts(0).X, pts(1).X)
-                                Dim y2F As Single = Math.Max(pts(0).Y, pts(1).Y)
-                                If x2F - x1F <= 0 OrElse y2F - y1F <= 0 Then Continue For
-                                Dim rF As New RectangleF(x1F, y1F, x2F - x1F, y2F - y1F)
-                                Dim isHovF As Boolean = (view.HoverCellIndex = i)
-                                Using brF As New SolidBrush(If(isHovF, Color.Orange, Color.Cornsilk))
-                                    g.FillRectangle(brF, rF)
+                        If ctx.AntaVetroHits IsNot Nothing AndAlso ctx.AntaVetroHits.Count > 0 Then
+                            Dim csJsonAv As String = If(modello IsNot Nothing, modello.CellsJson, "")
+                            For Each avh In ctx.AntaVetroHits
+                                If avh Is Nothing Then Continue For
+                                If CellHasGlass(csJsonAv, avh.CellIndex) Then Continue For
+                                Dim isHovAv As Boolean =
+                                    (avh.CellIndex = view.HoverAntaVetroCellIndex) OrElse
+                                    (avh.CellIndex = view.HoverAntaCellIndex AndAlso view.HoverAntaLato = AntaLatoHover.None)
+                                Using brAv As New SolidBrush(If(isHovAv, Color.Orange, Color.Cornsilk))
+                                    g.FillRectangle(brAv, avh.RectScreen)
                                 End Using
                             Next
                         End If
                     Finally
-                        g.Restore(stFin)
+                        g.Restore(stAv)
                     End Try
 
         End Using
