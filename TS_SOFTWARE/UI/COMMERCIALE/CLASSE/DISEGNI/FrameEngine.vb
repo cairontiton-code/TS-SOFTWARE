@@ -3629,7 +3629,7 @@ Public Class FrameRenderer
 
             If CellHasGlass(csJson, i) Then Continue For
 
-            Dim isHover As Boolean = (i = view.HoverCellIndex)
+            Dim isHover As Boolean = (i = view.HoverCellIndex) OrElse (i = view.HoverAntaCellIndex)
             Dim fillColor As Color = If(isHover, Color.Orange, Color.FromArgb(140, Color.LightYellow))
 
             Dim p As GraphicsPath = If(c.Path IsNot Nothing AndAlso c.Path.PointCount > 0,

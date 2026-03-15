@@ -854,8 +854,8 @@ Public Class AntaRenderer
             Dim borderInner As Color = Color.Transparent
 
             If Not hasContent Then
-                fillInner = Color.FromArgb(60, Color.Khaki)
-                borderInner = Color.Goldenrod
+                fillInner = Color.Transparent
+                borderInner = Color.Transparent
             End If
 
             If ctx.HoverPart = AntaPartType.Vetro Then
