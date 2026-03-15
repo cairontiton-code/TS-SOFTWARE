@@ -3622,38 +3622,27 @@ Public Class FrameRenderer
 
         Dim csJson As String = If(cellsJson, "")
 
-        Using pnBorder As New Pen(Color.Transparent, 0.0F)
+        For i As Integer = 0 To celle.Count - 1
+            Dim c = celle(i)
+            If c Is Nothing Then Continue For
+            If c.Rect.Width <= 0 OrElse c.Rect.Height <= 0 Then Continue For
 
-            For i As Integer = 0 To celle.Count - 1
-                Dim c = celle(i)
-                If c Is Nothing Then Continue For
-                If c.Rect.Width <= 0 OrElse c.Rect.Height <= 0 Then Continue For
+            If CellHasGlass(csJson, i) Then Continue For
 
-                ' Controlla se la cella ha vetro: se sì non disegnare sfondo giallo
-                If CellHasGlass(csJson, i) Then Continue For
+            Dim isHover As Boolean = (i = view.HoverCellIndex)
+            Dim fillColor As Color = If(isHover, Color.Orange, Color.FromArgb(140, Color.LightYellow))
 
-                Dim isHover As Boolean = (i = view.HoverCellIndex)
-                Dim fillColor As Color = If(isHover, Color.Orange, Color.FromArgb(140, Color.LightYellow))
+            Dim p As GraphicsPath = If(c.Path IsNot Nothing AndAlso c.Path.PointCount > 0,
+                                      CType(c.Path.Clone(), GraphicsPath),
+                                      New GraphicsPath(FillMode.Winding))
+            If p.PointCount = 0 Then p.AddRectangle(c.Rect)
 
-                Dim p As GraphicsPath = If(c.Path IsNot Nothing AndAlso c.Path.PointCount > 0,
-                                          CType(c.Path.Clone(), GraphicsPath),
-                                          New GraphicsPath(FillMode.Winding))
-                If p.PointCount = 0 Then p.AddRectangle(c.Rect)
-
-                Using p
-                    Using brFill As New SolidBrush(fillColor)
-                        g.FillPath(brFill, p)
-                    End Using
-                    If isHover Then
-                        Using pnH As New Pen(Color.DarkOrange, 1.6F)
-                            pnH.LineJoin = LineJoin.Miter
-                            pnH.MiterLimit = 2.0F
-                            g.DrawPath(pnH, p)
-                        End Using
-                    End If
+            Using p
+                Using brFill As New SolidBrush(fillColor)
+                    g.FillPath(brFill, p)
                 End Using
-            Next
-        End Using
+            End Using
+        Next
 
     End Sub
 
