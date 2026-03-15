@@ -2775,10 +2775,11 @@ Public Class FrameRenderer
 
                         ' Riempi celle vuote con Cornsilk in screen coordinates
                         Dim celleBase = If(view.Vista = TipoVista.Esterna, ctx.CelleEsterno, ctx.CelleInterno)
-                        If celleBase IsNot Nothing AndAlso celleBase.Count > 1 Then
+                        If celleBase IsNot Nothing AndAlso celleBase.Count > 0 Then
                             Dim csJson As String = If(modello IsNot Nothing, modello.CellsJson, "")
                             For Each cb As FrameGeometryContext.CellaRenderNode In celleBase
                                 If cb Is Nothing OrElse cb.Rect.Width <= 0 OrElse cb.Rect.Height <= 0 Then Continue For
+                                If cb.CellId = 0 AndAlso celleBase.Count > 1 Then Continue For
                                 If CellHasGlass(csJson, cb.CellId) Then Continue For
                                 Dim pts() As PointF = {New PointF(cb.Rect.Left, cb.Rect.Top),
                                                        New PointF(cb.Rect.Right, cb.Rect.Bottom)}
@@ -2808,11 +2809,12 @@ Public Class FrameRenderer
                     Try
                         g.ResetTransform()
                         Dim celleHov = If(view.Vista = TipoVista.Esterna, ctx.CelleEsterno, ctx.CelleInterno)
-                        If celleHov IsNot Nothing AndAlso celleHov.Count > 1 AndAlso
+                        If celleHov IsNot Nothing AndAlso celleHov.Count > 0 AndAlso
                            (view.HoverCellIndex >= 0 OrElse view.HoverAntaCellIndex >= 0) Then
                             Dim csJson2 As String = If(modello IsNot Nothing, modello.CellsJson, "")
                             For Each cb As FrameGeometryContext.CellaRenderNode In celleHov
                                 If cb Is Nothing OrElse cb.Rect.Width <= 0 OrElse cb.Rect.Height <= 0 Then Continue For
+                                If cb.CellId = 0 AndAlso celleHov.Count > 1 Then Continue For
                                 If CellHasGlass(csJson2, cb.CellId) Then Continue For
                                 Dim isH As Boolean =
                                     (view.HoverCellIndex >= 0 AndAlso view.HoverCellIndex < celleHov.Count AndAlso
