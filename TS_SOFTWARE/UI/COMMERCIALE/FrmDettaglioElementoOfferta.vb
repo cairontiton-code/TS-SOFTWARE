@@ -3351,6 +3351,14 @@ TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.AppendNode(
             v.HoverRoot = False
         End If
 
+        ' Root mai hover se il frame ha celle/ante/divisioni
+        If _ctxLast IsNot Nothing Then
+            If (_ctxLast.AnteInputs IsNot Nothing AndAlso _ctxLast.AnteInputs.Count > 0) OrElse
+               (_ctxLast.DivNodes IsNot Nothing AndAlso _ctxLast.DivNodes.Count > 0) Then
+                v.HoverRoot = False
+            End If
+        End If
+
         ' Lato non deve hoverare se sei sopra quote (o sopra elementi più prioritari)
         If v.HoverAccNodeIndex >= 0 OrElse
        v.HoverDivNodeIndex >= 0 OrElse
