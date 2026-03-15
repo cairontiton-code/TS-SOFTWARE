@@ -1095,7 +1095,6 @@ Handles picVistaInternaEsterna.MouseMove
                         Dim c As FrameGeometryContext.CellaRenderNode = celle(i)
 
                         If c Is Nothing Then Continue For
-                        If c.CellId = 0 AndAlso celle.Count > 1 Then Continue For
                         If c.Rect.Width <= 0 OrElse c.Rect.Height <= 0 Then Continue For
                         If Not c.Rect.Contains(ptWorldLogic) Then Continue For
 
