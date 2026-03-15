@@ -2736,7 +2736,7 @@ Public Class FrameRenderer
                         Not view.HoverLato.HasValue
 
                         Dim rootFill As Color = Color.FromArgb(60, Color.Khaki)
-                        If hoverRootEffettivo Then rootFill = Color.FromArgb(120, Color.Orange)
+                        If hoverRootEffettivo Then rootFill = Color.Orange
 
                         Using brRoot As New SolidBrush(rootFill)
                             g.FillRectangle(brRoot, rRoot)
@@ -2791,7 +2791,7 @@ Public Class FrameRenderer
                                 Dim isHover As Boolean = (view.HoverDivNodeIndex = i)
 
                                 If isHover Then
-                                    Using brHover As New SolidBrush(Color.FromArgb(120, Color.Orange))
+                                    Using brHover As New SolidBrush(Color.Orange)
                                         g.FillPath(brHover, n.Path)
                                     End Using
                                     g.DrawPath(divPenHover, n.Path)
@@ -3081,7 +3081,7 @@ Public Class FrameRenderer
 
                                     If antaInput.CellIndex = view.HoverScambioCellIndex AndAlso
                                    antaInput.AntaIndexInCell = view.HoverScambioModuleIndex Then
-                                        fillScambio = Color.FromArgb(120, Color.Orange)
+                                        fillScambio = Color.Orange
                                     End If
 
                                     Using brSc As New SolidBrush(fillScambio)
@@ -3158,7 +3158,7 @@ Public Class FrameRenderer
 
                             Dim n = ctx.AccNodes(view.HoverAccNodeIndex)
                             If n IsNot Nothing AndAlso n.Path IsNot Nothing AndAlso n.Path.PointCount > 0 Then
-                                Using brHoverAcc As New SolidBrush(Color.FromArgb(120, Color.Orange)),
+                                Using brHoverAcc As New SolidBrush(Color.Orange),
                   pnHoverAcc As New Pen(Color.DarkOrange, Math.Max(2.0F, view.SpessoreBordoPx + 1.2F))
 
                                     pnHoverAcc.LineJoin = LineJoin.Miter
@@ -3175,14 +3175,14 @@ Public Class FrameRenderer
                         ' - Colora solo il lato corretto (non l'opposto)
                         If view.HoverLato.HasValue Then
                             Select Case view.HoverLato.Value
-                                Case AntaLatoHover.Left
-                                    g.FillPath(New SolidBrush(Color.Orange), ctx.PathAccLeft)
-                                Case AntaLatoHover.Right
-                                    g.FillPath(New SolidBrush(Color.Orange), ctx.PathAccRight)
-                                Case AntaLatoHover.Top
-                                    g.FillPath(New SolidBrush(Color.Orange), ctx.PathAccTop)
-                                Case AntaLatoHover.Bottom
-                                    g.FillPath(New SolidBrush(Color.Orange), ctx.PathAccBottom)
+                                Case LatoTelaio.Left
+                                    If ctx.PathAccLeft IsNot Nothing AndAlso ctx.PathAccLeft.PointCount > 0 Then g.FillPath(New SolidBrush(Color.Orange), ctx.PathAccLeft)
+                                Case LatoTelaio.Right
+                                    If ctx.PathAccRight IsNot Nothing AndAlso ctx.PathAccRight.PointCount > 0 Then g.FillPath(New SolidBrush(Color.Orange), ctx.PathAccRight)
+                                Case LatoTelaio.Top
+                                    If ctx.PathAccTop IsNot Nothing AndAlso ctx.PathAccTop.PointCount > 0 Then g.FillPath(New SolidBrush(Color.Orange), ctx.PathAccTop)
+                                Case LatoTelaio.Bottom
+                                    If ctx.PathAccBottom IsNot Nothing AndAlso ctx.PathAccBottom.PointCount > 0 Then g.FillPath(New SolidBrush(Color.Orange), ctx.PathAccBottom)
                             End Select
                         End If
                     End If
@@ -3221,7 +3221,7 @@ Public Class FrameRenderer
 
                         Dim n = ctx.AccNodes(view.HoverAccNodeIndex)
                         If n IsNot Nothing AndAlso n.Path IsNot Nothing AndAlso n.Path.PointCount > 0 Then
-                            Using brHoverAcc As New SolidBrush(Color.FromArgb(120, Color.Orange)),
+                            Using brHoverAcc As New SolidBrush(Color.Orange),
                               pnHoverAcc As New Pen(Color.DarkOrange, Math.Max(2.0F, view.SpessoreBordoPx + 1.2F))
 
                                 pnHoverAcc.LineJoin = LineJoin.Miter
@@ -3611,7 +3611,7 @@ Public Class FrameRenderer
             If p.PointCount = 0 Then p.AddRectangle(c.Rect)
 
             Using p
-                Using brH As New SolidBrush(Color.FromArgb(60, Color.Orange)),
+                Using brH As New SolidBrush(Color.Orange),
                   pnH As New Pen(Color.DarkOrange, 1.6F)
                     pnH.LineJoin = LineJoin.Miter
                     pnH.MiterLimit = 2.0F
@@ -3725,7 +3725,7 @@ Public Class FrameRenderer
 
         If p Is Nothing OrElse p.PointCount = 0 Then Exit Sub
 
-        Using br As New SolidBrush(Color.FromArgb(120, Color.Orange)),
+        Using br As New SolidBrush(Color.Orange),
           pn As New Pen(Color.DarkOrange, Math.Max(2.0F, view.SpessoreBordoPx + 1.2F))
 
             pn.LineJoin = LineJoin.Miter

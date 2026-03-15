@@ -806,10 +806,10 @@ Public Class AntaRenderer
             Dim fillBottom As Color = fillAnta
             Dim fillLeft As Color = fillAnta
 
-            If ctx.HoverLato = AntaLatoHover.Top Then fillTop = Color.FromArgb(120, Color.Orange)
-            If ctx.HoverLato = AntaLatoHover.Right Then fillRight = Color.FromArgb(120, Color.Orange)
-            If ctx.HoverLato = AntaLatoHover.Bottom Then fillBottom = Color.FromArgb(120, Color.Orange)
-            If ctx.HoverLato = AntaLatoHover.Left Then fillLeft = Color.FromArgb(120, Color.Orange)
+            If ctx.HoverLato = AntaLatoHover.Top Then fillTop = Color.Orange
+            If ctx.HoverLato = AntaLatoHover.Right Then fillRight = Color.Orange
+            If ctx.HoverLato = AntaLatoHover.Bottom Then fillBottom = Color.Orange
+            If ctx.HoverLato = AntaLatoHover.Left Then fillLeft = Color.Orange
 
             If ctx.PathAntaTop IsNot Nothing AndAlso ctx.PathAntaTop.PointCount > 0 Then
                 Using brTop As New SolidBrush(fillTop)

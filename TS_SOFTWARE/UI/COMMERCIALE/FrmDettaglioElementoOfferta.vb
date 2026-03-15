@@ -1054,6 +1054,14 @@ Handles picVistaInternaEsterna.MouseMove
                             ElseIf dMin = dLeft Then
                                 nuovoHoverAntaLato = AntaLatoHover.Left
                             End If
+
+                            If view.Vista = TipoVista.Esterna Then
+                                If nuovoHoverAntaLato = AntaLatoHover.Left Then
+                                    nuovoHoverAntaLato = AntaLatoHover.Right
+                                ElseIf nuovoHoverAntaLato = AntaLatoHover.Right Then
+                                    nuovoHoverAntaLato = AntaLatoHover.Left
+                                End If
+                            End If
                         End If
 
                         Exit For

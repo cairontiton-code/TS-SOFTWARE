@@ -353,7 +353,7 @@ Public NotInheritable Class CellEngine
 
         Dim fillColor As Color =
         If(isHover,
-           Color.FromArgb(90, Color.Orange),
+           Color.Orange,
            baseColor)
 
         Using br As New SolidBrush(fillColor)
@@ -483,7 +483,7 @@ Public NotInheritable Class CellEngine
 
         Dim fillColor As Color =
         If(isHover,
-           Color.FromArgb(90, Color.Orange),
+           Color.Orange,
            baseColor)
 
         '=====================================================
