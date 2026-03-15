@@ -2727,11 +2727,13 @@ Public Class FrameRenderer
 
                     If rRoot.Width > 0 AndAlso rRoot.Height > 0 Then
 
-                        ' Mostra root solo se non ci sono celle (root vuota senza divisioni)
-                        ' Controlla entrambe le liste perché in esterna CelleEsterno potrebbe essere vuota
+                        ' Mostra root solo se non ci sono celle/divisioni
+                        ' CelleInterno ha sempre almeno 1 elemento (root CellId=0)
+                        ' Count > 1 significa che ci sono divisioni/celle reali
                         Dim rootHaCelle As Boolean =
-                            (ctx.CelleInterno IsNot Nothing AndAlso ctx.CelleInterno.Count > 0) OrElse
-                            (ctx.CelleEsterno IsNot Nothing AndAlso ctx.CelleEsterno.Count > 0)
+                            (ctx.CelleInterno IsNot Nothing AndAlso ctx.CelleInterno.Count > 1) OrElse
+                            (ctx.CelleEsterno IsNot Nothing AndAlso ctx.CelleEsterno.Count > 1) OrElse
+                            (ctx.AnteInputs IsNot Nothing AndAlso ctx.AnteInputs.Count > 0)
 
                         If Not rootHaCelle Then
                             Dim hoverRootEffettivo As Boolean =
