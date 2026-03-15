@@ -2740,7 +2740,7 @@ Public Class FrameRenderer
                             view.HoverCellIndex < 0 AndAlso
                             Not view.HoverLato.HasValue
 
-                            Dim rootFill As Color = Color.FromArgb(120, Color.LightYellow)
+                            Dim rootFill As Color = Color.FromArgb(140, Color.LightYellow)
                             If hoverRootEffettivo Then rootFill = Color.Orange
 
                             Using brRoot As New SolidBrush(rootFill)
@@ -3622,10 +3622,7 @@ Public Class FrameRenderer
 
         Dim csJson As String = If(cellsJson, "")
 
-        Using pnBorder As New Pen(Color.FromArgb(140, Color.DarkGoldenrod), 0.8F)
-            pnBorder.DashStyle = DashStyle.Solid
-            pnBorder.LineJoin = LineJoin.Miter
-            pnBorder.MiterLimit = 2.0F
+        Using pnBorder As New Pen(Color.Transparent, 0.0F)
 
             For i As Integer = 0 To celle.Count - 1
                 Dim c = celle(i)
@@ -3653,8 +3650,6 @@ Public Class FrameRenderer
                             pnH.MiterLimit = 2.0F
                             g.DrawPath(pnH, p)
                         End Using
-                    Else
-                        g.DrawRectangle(pnBorder, c.Rect.X, c.Rect.Y, c.Rect.Width, c.Rect.Height)
                     End If
                 End Using
             Next
