@@ -2727,20 +2727,26 @@ Public Class FrameRenderer
 
                     If rRoot.Width > 0 AndAlso rRoot.Height > 0 Then
 
-                        Dim hoverRootEffettivo As Boolean =
-                        view.HoverRoot AndAlso
-                        view.HoverAccNodeIndex < 0 AndAlso
-                        view.HoverDivNodeIndex < 0 AndAlso
-                        view.HoverAntaCellIndex < 0 AndAlso
-                        view.HoverCellIndex < 0 AndAlso
-                        Not view.HoverLato.HasValue
+                        ' Mostra root solo se non ci sono celle (root vuota senza divisioni)
+                        Dim cellePerVista = If(view.Vista = TipoVista.Interna, ctx.CelleInterno, ctx.CelleEsterno)
+                        Dim rootHaCelle As Boolean = cellePerVista IsNot Nothing AndAlso cellePerVista.Count > 0
 
-                        Dim rootFill As Color = Color.FromArgb(60, Color.Khaki)
-                        If hoverRootEffettivo Then rootFill = Color.Orange
+                        If Not rootHaCelle Then
+                            Dim hoverRootEffettivo As Boolean =
+                            view.HoverRoot AndAlso
+                            view.HoverAccNodeIndex < 0 AndAlso
+                            view.HoverDivNodeIndex < 0 AndAlso
+                            view.HoverAntaCellIndex < 0 AndAlso
+                            view.HoverCellIndex < 0 AndAlso
+                            Not view.HoverLato.HasValue
 
-                        Using brRoot As New SolidBrush(rootFill)
-                            g.FillRectangle(brRoot, rRoot)
-                        End Using
+                            Dim rootFill As Color = Color.FromArgb(120, Color.LightYellow)
+                            If hoverRootEffettivo Then rootFill = Color.Orange
+
+                            Using brRoot As New SolidBrush(rootFill)
+                                g.FillRectangle(brRoot, rRoot)
+                            End Using
+                        End If
 
                     End If
 
@@ -2748,7 +2754,7 @@ Public Class FrameRenderer
                     ' 3) CELLE BASE
                     ' - Disegno base delle celle
                     '=========================================================
-                    DisegnaCelle(g, ctx, view)
+                    DisegnaCelle(g, ctx, view, If(modello IsNot Nothing, modello.CellsJson, ""))
 
                     '=========================================================
                     ' 4) RESET HIT TEST VETRO TELAIO
@@ -3279,10 +3285,10 @@ Public Class FrameRenderer
                                     If ctxLato IsNot Nothing Then
                                         Dim pathLato As GraphicsPath = Nothing
                                         Select Case view.HoverAntaLato
-                                            Case AntaLatoHover.Top    : pathLato = ctxLato.PathAntaTop
+                                            Case AntaLatoHover.Top : pathLato = ctxLato.PathAntaTop
                                             Case AntaLatoHover.Bottom : pathLato = ctxLato.PathAntaBottom
-                                            Case AntaLatoHover.Left   : pathLato = ctxLato.PathAntaLeft
-                                            Case AntaLatoHover.Right  : pathLato = ctxLato.PathAntaRight
+                                            Case AntaLatoHover.Left : pathLato = ctxLato.PathAntaLeft
+                                            Case AntaLatoHover.Right : pathLato = ctxLato.PathAntaRight
                                         End Select
                                         If pathLato IsNot Nothing AndAlso pathLato.PointCount > 0 Then
                                             Using brH As New SolidBrush(Color.Orange),
@@ -3606,47 +3612,74 @@ Public Class FrameRenderer
     End Sub
     Private Sub DisegnaCelle(g As Graphics,
                          ctx As FrameGeometryContext,
-                         view As FrameViewSettings)
+                         view As FrameViewSettings,
+                         cellsJson As String)
 
         If g Is Nothing OrElse ctx Is Nothing OrElse view Is Nothing Then Exit Sub
 
         Dim celle = If(view.Vista = TipoVista.Esterna, ctx.CelleEsterno, ctx.CelleInterno)
         If celle Is Nothing OrElse celle.Count = 0 Then Exit Sub
 
-        Using pn As New Pen(Color.LightGray, 0.6F)
-            pn.DashStyle = DashStyle.Solid
-            pn.LineJoin = LineJoin.Miter
-            pn.MiterLimit = 2.0F
+        Dim csJson As String = If(cellsJson, "")
+
+        Using pnBorder As New Pen(Color.FromArgb(140, Color.DarkGoldenrod), 0.8F)
+            pnBorder.DashStyle = DashStyle.Solid
+            pnBorder.LineJoin = LineJoin.Miter
+            pnBorder.MiterLimit = 2.0F
 
             For i As Integer = 0 To celle.Count - 1
                 Dim c = celle(i)
                 If c Is Nothing Then Continue For
                 If c.Rect.Width <= 0 OrElse c.Rect.Height <= 0 Then Continue For
-                g.DrawRectangle(pn, c.Rect.X, c.Rect.Y, c.Rect.Width, c.Rect.Height)
+
+                ' Controlla se la cella ha vetro: se sì non disegnare sfondo giallo
+                If CellHasGlass(csJson, i) Then Continue For
+
+                Dim isHover As Boolean = (i = view.HoverCellIndex)
+                Dim fillColor As Color = If(isHover, Color.Orange, Color.FromArgb(140, Color.LightYellow))
+
+                Dim p As GraphicsPath = If(c.Path IsNot Nothing AndAlso c.Path.PointCount > 0,
+                                          CType(c.Path.Clone(), GraphicsPath),
+                                          New GraphicsPath(FillMode.Winding))
+                If p.PointCount = 0 Then p.AddRectangle(c.Rect)
+
+                Using p
+                    Using brFill As New SolidBrush(fillColor)
+                        g.FillPath(brFill, p)
+                    End Using
+                    If isHover Then
+                        Using pnH As New Pen(Color.DarkOrange, 1.6F)
+                            pnH.LineJoin = LineJoin.Miter
+                            pnH.MiterLimit = 2.0F
+                            g.DrawPath(pnH, p)
+                        End Using
+                    Else
+                        g.DrawRectangle(pnBorder, c.Rect.X, c.Rect.Y, c.Rect.Width, c.Rect.Height)
+                    End If
+                End Using
             Next
         End Using
 
-        If view.HoverCellIndex >= 0 AndAlso view.HoverCellIndex < celle.Count Then
-            Dim c = celle(view.HoverCellIndex)
-            If c Is Nothing Then Exit Sub
-
-            Dim p As GraphicsPath = If(c.Path IsNot Nothing AndAlso c.Path.PointCount > 0,
-                                  CType(c.Path.Clone(), GraphicsPath),
-                                  New GraphicsPath(FillMode.Winding))
-
-            If p.PointCount = 0 Then p.AddRectangle(c.Rect)
-
-            Using p
-                Using brH As New SolidBrush(Color.Orange),
-                  pnH As New Pen(Color.DarkOrange, 1.6F)
-                    pnH.LineJoin = LineJoin.Miter
-                    pnH.MiterLimit = 2.0F
-                    g.FillPath(brH, p)
-                    g.DrawPath(pnH, p)
-                End Using
-            End Using
-        End If
     End Sub
+
+    Private Function CellHasGlass(cellsJson As String, cellIdx As Integer) As Boolean
+        If String.IsNullOrWhiteSpace(cellsJson) Then Return False
+        Try
+            Dim itV2 = TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.GetCell(cellsJson, cellIdx)
+            If itV2 Is Nothing OrElse itV2.Schema Is Nothing OrElse itV2.Schema.Modules Is Nothing Then
+                Return False
+            End If
+            For Each m As TS_SOFTWARE.CellsJsonV2.CellModule In itV2.Schema.Modules
+                If m IsNot Nothing AndAlso m.Fill IsNot Nothing AndAlso
+                   m.Fill.Kind = CInt(TS_SOFTWARE.CellsJsonV2.FillKindV2.VETRO) Then
+                    Return True
+                End If
+            Next
+            Return False
+        Catch
+            Return False
+        End Try
+    End Function
 
 
 
