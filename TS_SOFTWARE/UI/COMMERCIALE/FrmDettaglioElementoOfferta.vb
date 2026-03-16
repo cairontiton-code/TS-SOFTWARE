@@ -19,11 +19,17 @@ Public Class FrmDettaglioElementoOfferta
     Private _hoverAntaLato As AntaLatoHover = AntaLatoHover.None
     ' Hover vetro (priorità sopra la cella)
     Private _hoverVetroIndex As Integer = -1
+    Private _hoverFermavetroIndex As Integer = -1
+    Private _hoverFermavetroLato As Integer = 0
+    Private _lastMousePt As Point = Point.Empty
 
     Private _hoverAntaCellIndex As Integer = -1
     Private _hoverAntaModuleIndex As Integer = -1
     Private _hoverAntaVetroCellIndex As Integer = -1
     Private _hoverAntaVetroModuleIndex As Integer = -1
+    Private _hoverAntaFermavetroCell As Integer = -1
+    Private _hoverAntaFermavetroModule As Integer = -1
+    Private _hoverAntaFermavetroLato As Integer = 0
     Private _hoverScambioCellIndex As Integer = -1
     Private _hoverScambioModuleIndex As Integer = -1
 
@@ -315,8 +321,7 @@ Public Class FrmDettaglioElementoOfferta
             '=========================================================
             ' 5) STAGING BARRE (solo telaio) - UNA sola volta
             '=========================================================
-            RebuildStagingBarre_Telaio()
-            RebuildStagingBarre_TelaioPlusDiv()
+            RebuildAllStaging()
 
             '=========================================================
             ' 6) Sync accoppiatori legacy per disegno
@@ -640,6 +645,27 @@ LIMIT 1;", conn)
         Dim dbPath As String = AppConfig.LeggiPercorsoDb()
         Return $"Data Source={dbPath};Version=3;"
     End Function
+
+    Private Function GetVetroSpessore(vetroId As Integer) As Double
+        If vetroId <= 0 Then Return 0
+        Try
+            Using cn As New SQLiteConnection(GetConnString())
+                cn.Open()
+                Using cmd As New SQLiteCommand(
+                    "SELECT COALESCE(SpessoreTotMM,0) FROM Vetri WHERE Id=@id LIMIT 1;", cn)
+                    cmd.Parameters.AddWithValue("@id", vetroId)
+                    Dim obj = cmd.ExecuteScalar()
+                    If obj IsNot Nothing AndAlso obj IsNot DBNull.Value Then
+                        Dim v As Double = 0
+                        Double.TryParse(obj.ToString(), v)
+                        Return v
+                    End If
+                End Using
+            End Using
+        Catch
+        End Try
+        Return 0
+    End Function
     '=========================================================
     ' PAINT - SOLO ORCHESTRATOR/RENDERER
     ' (le quote le fa FrameRenderer.Render)
@@ -697,7 +723,13 @@ LIMIT 1;", conn)
         view.HoverAntaLato = _hoverAntaLato
         view.HoverAntaVetroCellIndex = _hoverAntaVetroCellIndex
         view.HoverAntaVetroModuleIndex = _hoverAntaVetroModuleIndex
+        view.HoverAntaFermavetroCell = _hoverAntaFermavetroCell
+        view.HoverAntaFermavetroModule = _hoverAntaFermavetroModule
+        view.HoverAntaFermavetroLato = _hoverAntaFermavetroLato
         view.HoverVetroCellIndex = _hoverVetroIndex
+        view.HoverFermavetroCell = _hoverFermavetroIndex
+        view.HoverFermavetroLato = _hoverFermavetroLato
+        view.MouseScreenPt = _lastMousePt
         view.HoverCellIndex = _hoverCellIndex
         view.HoverDivNodeIndex = _hoverDivNodeIndex
         view.HoverAccNodeIndex = _hoverAccNodeIndex
@@ -728,7 +760,7 @@ LIMIT 1;", conn)
         '=========================================================
         If _pendingStagingRebuild Then
             _pendingStagingRebuild = False
-            RebuildStagingBarre_TelaioPlusDiv()
+            RebuildAllStaging()
         End If
 
     End Sub
@@ -748,6 +780,8 @@ Handles picVistaInternaEsterna.MouseMove
 
         If _orchestrator Is Nothing OrElse _modello Is Nothing Then Return
         If _ctxLast Is Nothing Then Return
+
+        _lastMousePt = e.Location
 
         Dim view As FrameViewSettings = GetViewSettingsCorrente()
 
@@ -827,6 +861,8 @@ Handles picVistaInternaEsterna.MouseMove
         '   usa SCREEN (e.Location) perché VetroHits.RectScreen è in PX
         '------------------------------------------------
         Dim nuovoHoverVetroIndex As Integer = -1
+        Dim nuovoHoverFermavetroIndex As Integer = -1
+        Dim nuovoHoverFermavetroLato As Integer = 0
 
         If Not nuovoHoverAcc.HasValue AndAlso nuovoHoverDivIndex < 0 Then
             If _ctxLast.VetroHits IsNot Nothing AndAlso _ctxLast.VetroHits.Count > 0 Then
@@ -836,6 +872,18 @@ Handles picVistaInternaEsterna.MouseMove
                         Exit For
                     End If
                 Next
+            End If
+            ' Fermavetro fisso: solo se NON è già sul vetro
+            If nuovoHoverVetroIndex < 0 Then
+                If _ctxLast.FermavetroHits IsNot Nothing AndAlso _ctxLast.FermavetroHits.Count > 0 Then
+                    For i As Integer = 0 To _ctxLast.FermavetroHits.Count - 1
+                        If _ctxLast.FermavetroHits(i).RectScreen.Contains(e.Location) Then
+                            nuovoHoverFermavetroIndex = _ctxLast.FermavetroHits(i).CellIndex
+                            nuovoHoverFermavetroLato = _ctxLast.FermavetroHits(i).Lato
+                            Exit For
+                        End If
+                    Next
+                End If
             End If
         End If
 
@@ -847,6 +895,9 @@ Handles picVistaInternaEsterna.MouseMove
 
         Dim nuovoHoverAntaVetroCellIndex As Integer = -1
         Dim nuovoHoverAntaVetroModuleIndex As Integer = -1
+        Dim nuovoHoverAntaFermavetroCell As Integer = -1
+        Dim nuovoHoverAntaFermavetroModule As Integer = -1
+        Dim nuovoHoverAntaFermavetroLato As Integer = 0
 
         Dim nuovoHoverManigliaCellIndex As Integer = -1
         Dim nuovoHoverManigliaModuleIndex As Integer = -1
@@ -934,6 +985,22 @@ Handles picVistaInternaEsterna.MouseMove
 
                 Next
 
+            End If
+
+            '----------------------------------------
+            ' HIT TEST FERMAVETRO ANTA (solo se NON è già sul vetro)
+            '----------------------------------------
+            If nuovoHoverAntaVetroCellIndex < 0 Then
+                If _ctxLast.AntaFermavetroHits IsNot Nothing AndAlso _ctxLast.AntaFermavetroHits.Count > 0 Then
+                    For i As Integer = 0 To _ctxLast.AntaFermavetroHits.Count - 1
+                        If _ctxLast.AntaFermavetroHits(i).RectScreen.Contains(e.Location) Then
+                            nuovoHoverAntaFermavetroCell = _ctxLast.AntaFermavetroHits(i).CellIndex
+                            nuovoHoverAntaFermavetroModule = _ctxLast.AntaFermavetroHits(i).ModuleIndex
+                            nuovoHoverAntaFermavetroLato = _ctxLast.AntaFermavetroHits(i).Lato
+                            Exit For
+                        End If
+                    Next
+                End If
             End If
             '----------------------------------------
             ' PRIORITA' TELAIO ESTERNO SU ANTA
@@ -1228,7 +1295,15 @@ Handles picVistaInternaEsterna.MouseMove
             changed = True
         End If
 
+        If _hoverFermavetroIndex <> nuovoHoverFermavetroIndex OrElse _hoverFermavetroLato <> nuovoHoverFermavetroLato Then
+            _hoverFermavetroIndex = nuovoHoverFermavetroIndex
+            _hoverFermavetroLato = nuovoHoverFermavetroLato
+            changed = True
+        End If
+
         _ctxLast.HoverVetroIndex = _hoverVetroIndex
+        _ctxLast.HoverFermavetroIndex = _hoverFermavetroIndex
+        _ctxLast.HoverFermavetroLato = _hoverFermavetroLato
 
         If _hoverAntaCellIndex <> nuovoHoverAntaCellIndex Then
             _hoverAntaCellIndex = nuovoHoverAntaCellIndex
@@ -1247,6 +1322,15 @@ Handles picVistaInternaEsterna.MouseMove
 
         If _hoverAntaVetroModuleIndex <> nuovoHoverAntaVetroModuleIndex Then
             _hoverAntaVetroModuleIndex = nuovoHoverAntaVetroModuleIndex
+            changed = True
+        End If
+
+        If _hoverAntaFermavetroCell <> nuovoHoverAntaFermavetroCell OrElse
+           _hoverAntaFermavetroModule <> nuovoHoverAntaFermavetroModule OrElse
+           _hoverAntaFermavetroLato <> nuovoHoverAntaFermavetroLato Then
+            _hoverAntaFermavetroCell = nuovoHoverAntaFermavetroCell
+            _hoverAntaFermavetroModule = nuovoHoverAntaFermavetroModule
+            _hoverAntaFermavetroLato = nuovoHoverAntaFermavetroLato
             changed = True
         End If
 
@@ -1462,10 +1546,65 @@ Handles picVistaInternaEsterna.MouseDown
 
                 If hitQuoteIndex >= 0 Then
 
+                    '--- INTERCETTA quote AntaLarghezza prima di TryGetQuoteTelaio
+                    If _ctxLast.QuoteHits IsNot Nothing AndAlso hitQuoteIndex < _ctxLast.QuoteHits.Count Then
+                        Dim qh As FrameGeometryContext.QuoteHit = _ctxLast.QuoteHits(hitQuoteIndex)
+                        If qh IsNot Nothing AndAlso qh.Kind = FrameGeometryContext.QuoteKind.AntaLarghezza Then
+                            Dim anteHit As List(Of FrameGeometryContext.QuoteHit) =
+                                _ctxLast.QuoteHits.
+                                    Where(Function(q) q IsNot Nothing AndAlso q.Kind = FrameGeometryContext.QuoteKind.AntaLarghezza).
+                                    ToList()
+                            If anteHit IsNot Nothing AndAlso anteHit.Count >= 2 Then
+                                If (Control.ModifierKeys And Keys.Control) = Keys.Control Then
+                                    Dim risposta As DialogResult = MessageBox.Show(
+                                        "Vuoi rendere simmetriche le ante?",
+                                        "Ante simmetriche",
+                                        MessageBoxButtons.YesNo,
+                                        MessageBoxIcon.Question)
+                                    If risposta = DialogResult.Yes Then
+                                        RenderAnteSimmetriche(qh, anteHit)
+                                    End If
+                                Else
+                                    Using fMis As New FrmModificaMisure()
+                                        fMis.ValoreMM = qh.ValueMM
+                                        If fMis.ShowDialog(Me) = DialogResult.OK Then
+                                            Dim newW As Integer = fMis.ValoreMM
+                                            If newW > 0 Then AggiornaRatioAnta(qh, anteHit, newW)
+                                        End If
+                                    End Using
+                                End If
+                            End If
+                            Return
+                        End If
+                    End If
+
+                    '--- se la quota è Montante o Traverso -> salta a 0B
+                    If _ctxLast.QuoteHits IsNot Nothing AndAlso hitQuoteIndex < _ctxLast.QuoteHits.Count Then
+                        Dim qhKind As FrameGeometryContext.QuoteHit = _ctxLast.QuoteHits(hitQuoteIndex)
+                        If qhKind IsNot Nothing AndAlso
+                           (qhKind.Kind = FrameGeometryContext.QuoteKind.Montante OrElse
+                            qhKind.Kind = FrameGeometryContext.QuoteKind.Traverso) Then
+                            GoTo HandleDivQuote
+                        End If
+                    End If
+
                     Dim kind As QuoteTelaioKind
                     Dim oldValue As Integer
 
-                    If TryGetQuoteTelaioByIndex(_ctxLast, hitQuoteIndex, kind, oldValue) Then
+                    '--- offset: salta le quote AntaLarghezza in testa alla lista
+                    Dim anteOffset As Integer = 0
+                    If _ctxLast.QuoteHits IsNot Nothing Then
+                        For Each qCheck As FrameGeometryContext.QuoteHit In _ctxLast.QuoteHits
+                            If qCheck IsNot Nothing AndAlso qCheck.Kind = FrameGeometryContext.QuoteKind.AntaLarghezza Then
+                                anteOffset += 1
+                            Else
+                                Exit For
+                            End If
+                        Next
+                    End If
+                    Dim adjustedIndex As Integer = hitQuoteIndex - anteOffset
+
+                    If TryGetQuoteTelaioByIndex(_ctxLast, adjustedIndex, kind, oldValue) Then
 
                         Using f As New FrmModificaMisure()
                             f.ValoreMM = oldValue
@@ -1509,9 +1648,9 @@ Handles picVistaInternaEsterna.MouseDown
                                     RecalcAccLenAllSides_AndSaveDb()
 
                                     '=========================================================
-                                    ' 3) REBUILD STAGING COMPLETO (TELAIO + DIV)
+                                    ' 3) REBUILD STAGING COMPLETO
                                     '=========================================================
-                                    RebuildStagingBarre_TelaioPlusDiv()
+                                    RebuildAllStaging()
 
                                     '=========================================================
                                     ' 4) SYNC ACC LEGACY
@@ -1544,6 +1683,7 @@ Handles picVistaInternaEsterna.MouseDown
             ' - CTRL+click: multi-selezione (solo montanti o solo traversi)
             ' - click normale: FrmModificaMisure + UPDATE JSON (con ultima quota "chiusura")
             '--------------------------------------------
+HandleDivQuote:
             If _ctxLast.QuoteHits IsNot Nothing AndAlso _ctxLast.QuoteHits.Count > 0 Then
 
                 '========================
@@ -1559,6 +1699,30 @@ Handles picVistaInternaEsterna.MouseDown
                     End If
                 Next
 
+                '============================================================
+                ' AntaLarghezza: modifica larghezza singola anta (asimmetria)
+                '============================================================
+                If hitDiv IsNot Nothing AndAlso hitDiv.Kind = FrameGeometryContext.QuoteKind.AntaLarghezza Then
+
+                    Dim anteHit As List(Of FrameGeometryContext.QuoteHit) =
+                        _ctxLast.QuoteHits.
+                            Where(Function(q) q IsNot Nothing AndAlso q.Kind = FrameGeometryContext.QuoteKind.AntaLarghezza).
+                            ToList()
+
+                    If anteHit IsNot Nothing AndAlso anteHit.Count >= 2 Then
+                        Using fMis As New FrmModificaMisure()
+                            fMis.ValoreMM = hitDiv.ValueMM
+                            If fMis.ShowDialog(Me) = DialogResult.OK Then
+                                Dim newW As Integer = fMis.ValoreMM
+                                If newW > 0 Then
+                                    AggiornaRatioAnta(hitDiv, anteHit, newW)
+                                End If
+                            End If
+                        End Using
+                    End If
+                    Return
+                End If
+
                 If hitDiv IsNot Nothing AndAlso
        (hitDiv.Kind = FrameGeometryContext.QuoteKind.Montante OrElse hitDiv.Kind = FrameGeometryContext.QuoteKind.Traverso) Then
 
@@ -1566,6 +1730,18 @@ Handles picVistaInternaEsterna.MouseDown
                     ' CTRL + CLICK => multi-select (toggle)
                     '========================
                     If (Control.ModifierKeys And Keys.Control) = Keys.Control Then
+
+                        '--- chiedi prima se rendere simmetrici
+                        Dim tipoLabel As String = If(hitDiv.Kind = FrameGeometryContext.QuoteKind.Traverso, "traversi", "montanti")
+                        Dim risposta As DialogResult = MessageBox.Show(
+                            $"Vuoi rendere simmetrici i {tipoLabel}?",
+                            "Simmetria",
+                            MessageBoxButtons.YesNo,
+                            MessageBoxIcon.Question)
+                        If risposta = DialogResult.Yes Then
+                            RenderDivisioniSimmetriche(hitDiv.Kind)
+                            Return
+                        End If
 
                         _ctrlActive = True
 
@@ -1748,11 +1924,101 @@ Handles picVistaInternaEsterna.MouseDown
                         )
                             f.IsVetroClick = True
                             f.ClickedVetroCellIndex = vetroCellIdx
+                            f.ClickedVetroModuleIndex = 0
+                            f.ProfiloLeftCellaId = _modello.LeftProfiloId
 
-                            ' se ti serve sapere anche che cella è selezionata "globalmente"
-                            ' _selectedCellIndex = vetroCellIdx
+                            ' Legge spessore vetro fisso dalla cella JSON
+                            Try
+                                Dim jsonFisso As String = If(_modello.CellsJson, "")
+                                Dim itFisso As TS_SOFTWARE.CellsJsonV2.CellItem =
+                                    TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.GetCell(jsonFisso, vetroCellIdx)
+                                If itFisso IsNot Nothing AndAlso
+                                   itFisso.Schema IsNot Nothing AndAlso
+                                   itFisso.Schema.Modules IsNot Nothing AndAlso
+                                   itFisso.Schema.Modules.Count > 0 Then
+                                    Dim fillFisso = itFisso.Schema.Modules(0).Fill
+                                    If fillFisso IsNot Nothing AndAlso fillFisso.VetroId > 0 Then
+                                        f.VetroSpessoreMM = GetVetroSpessore(fillFisso.VetroId)
+                                    End If
+                                End If
+                            Catch
+                            End Try
 
-                            f.ShowDialog(Me)
+                            If f.ShowDialog(Me) = DialogResult.OK Then
+
+                                If f.RichiestaEliminaVetro Then
+                                    '================================================
+                                    ' RIMUOVI VETRO FISSO dalla cella
+                                    '================================================
+                                    Dim json As String = If(_modello.CellsJson, "")
+                                    Dim it As TS_SOFTWARE.CellsJsonV2.CellItem =
+                                        TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.GetCell(json, vetroCellIdx)
+
+                                    If it IsNot Nothing AndAlso
+                                       it.Schema IsNot Nothing AndAlso
+                                       it.Schema.Modules IsNot Nothing AndAlso
+                                       it.Schema.Modules.Count > 0 Then
+
+                                        Dim modIdx As Integer = Math.Max(0, f.ClickedVetroModuleIndex)
+                                        If modIdx < it.Schema.Modules.Count Then
+                                            Dim mod0 As TS_SOFTWARE.CellsJsonV2.CellModule = it.Schema.Modules(modIdx)
+                                            If mod0 IsNot Nothing Then
+                                                If mod0.Fill Is Nothing Then
+                                                    mod0.Fill = New TS_SOFTWARE.CellsJsonV2.ModuleFillSpec()
+                                                End If
+                                                mod0.Fill.Kind = CInt(TS_SOFTWARE.CellsJsonV2.FillKindV2.NONE)
+                                                mod0.Fill.VetroId = 0
+                                            End If
+                                        End If
+
+                                        TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.NormalizeCell(it)
+                                        _modello.CellsJson =
+                                            TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.UpsertCell(json, it)
+
+                                        SalvaCellsJsonSuDb()
+                                        RebuildAllStaging()
+
+                                        _autoZoomDone = False
+                                        picVistaInternaEsterna.Invalidate()
+                                    End If
+
+                                ElseIf f.SelectedFermaVetroId > 0 Then
+                                    '================================================
+                                    ' SALVA FERMAVETRO sul vetro fisso
+                                    '================================================
+                                    Dim json As String = If(_modello.CellsJson, "")
+                                    Dim it As TS_SOFTWARE.CellsJsonV2.CellItem =
+                                        TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.GetCell(json, vetroCellIdx)
+
+                                    If it IsNot Nothing AndAlso
+                                       it.Schema IsNot Nothing AndAlso
+                                       it.Schema.Modules IsNot Nothing AndAlso
+                                       it.Schema.Modules.Count > 0 Then
+
+                                        Dim modIdx As Integer = Math.Max(0, f.ClickedVetroModuleIndex)
+                                        If modIdx < it.Schema.Modules.Count Then
+                                            Dim mod0 As TS_SOFTWARE.CellsJsonV2.CellModule = it.Schema.Modules(modIdx)
+                                            If mod0 IsNot Nothing Then
+                                                If mod0.Fill Is Nothing Then
+                                                    mod0.Fill = New TS_SOFTWARE.CellsJsonV2.ModuleFillSpec()
+                                                End If
+                                                mod0.Fill.FermavetroId = f.SelectedFermaVetroId
+                                            End If
+                                        End If
+
+                                        TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.NormalizeCell(it)
+                                        _modello.CellsJson =
+                                            TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.UpsertCell(json, it)
+
+                                        SalvaCellsJsonSuDb()
+                                        RebuildAllStaging()
+
+                                        _autoZoomDone = False
+                                        picVistaInternaEsterna.Invalidate()
+                                    End If
+
+                                End If ' ElseIf SelectedFermaVetroId
+                            End If ' ShowDialog
                         End Using
 
                     Catch ex As Exception
@@ -1764,6 +2030,197 @@ Handles picVistaInternaEsterna.MouseDown
                 End If
 
             End If
+        End If
+
+        '================================================
+        ' 0C2) CLICK VETRO ANTA (solo se il modulo HA GIA' un vetro)
+        ' - apre form con IsVetroClick=True + picEscludere
+        ' - se no vetro: lascia passare a 0D per l'inserimento
+        '================================================
+        If e.Button = MouseButtons.Left Then
+
+            Dim avCellIdx As Integer = -1
+            Dim avModuleIdx As Integer = -1
+            Dim avInnerIdx As Integer = 0
+
+            If _ctxLast.AntaVetroHits IsNot Nothing AndAlso _ctxLast.AntaVetroHits.Count > 0 Then
+                For Each av In _ctxLast.AntaVetroHits
+                    If av Is Nothing Then Continue For
+                    If av.RectScreen.Contains(e.Location) Then
+                        avCellIdx = av.CellIndex
+                        avModuleIdx = av.ModuleIndex
+                        Exit For
+                    End If
+                Next
+            End If
+
+            '----------------------------------------------
+            ' Verifica che il modulo abbia davvero un vetro
+            ' nella InnerCell — altrimenti lascia passare a 0D
+            '----------------------------------------------
+            If avCellIdx >= 0 Then
+                Dim hasGlass As Boolean = False
+                Try
+                    Dim chkJson As String = If(_modello.CellsJson, "")
+                    Dim chkIt As TS_SOFTWARE.CellsJsonV2.CellItem =
+                        TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.GetCell(chkJson, avCellIdx)
+
+                    If chkIt IsNot Nothing AndAlso
+                       chkIt.Schema IsNot Nothing AndAlso
+                       chkIt.Schema.Modules IsNot Nothing AndAlso
+                       avModuleIdx < chkIt.Schema.Modules.Count Then
+
+                        Dim chkMod = chkIt.Schema.Modules(avModuleIdx)
+                        If chkMod IsNot Nothing AndAlso
+                           chkMod.InnerCells IsNot Nothing Then
+                            For Each ic In chkMod.InnerCells
+                                If ic IsNot Nothing AndAlso
+                                   ic.Fill IsNot Nothing AndAlso
+                                   ic.Fill.Kind > 0 AndAlso
+                                   ic.Fill.VetroId > 0 Then
+                                    hasGlass = True
+                                    avInnerIdx = ic.InnerCellIndex
+                                    Exit For
+                                End If
+                            Next
+                        End If
+                    End If
+                Catch
+                End Try
+
+                If Not hasGlass Then
+                    avCellIdx = -1
+                End If
+            End If
+
+            If avCellIdx >= 0 Then
+
+                Try
+                    Dim ptScreen As Point = picVistaInternaEsterna.PointToScreen(e.Location)
+
+                    Using f As New FrmDettaglioElemento(
+                        isRootClick:=False,
+                        latoSelezionato:=Nothing,
+                        profiloIdLato:=0,
+                        openAtScreenPoint:=ptScreen,
+                        marchioId:=_modello.MarchioProfiloId,
+                        sistemaId:=_modello.SistemaId,
+                        connStr:=GetConnString(),
+                        accPresenteId:=0
+                    )
+                        f.IsVetroClick = True
+                        f.ClickedVetroCellIndex = avCellIdx
+                        f.ClickedVetroModuleIndex = avModuleIdx
+                        f.ClickedVetroInnerCellIndex = avInnerIdx
+                        f.ProfiloLeftCellaId = _modello.LeftProfiloId
+
+                        ' Legge spessore vetro anta dalla InnerCell JSON
+                        Try
+                            Dim jsonAnta As String = If(_modello.CellsJson, "")
+                            Dim itAnta As TS_SOFTWARE.CellsJsonV2.CellItem =
+                                TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.GetCell(jsonAnta, avCellIdx)
+                            If itAnta IsNot Nothing AndAlso
+                               itAnta.Schema IsNot Nothing AndAlso
+                               itAnta.Schema.Modules IsNot Nothing AndAlso
+                               avModuleIdx < itAnta.Schema.Modules.Count Then
+                                Dim modAnta = itAnta.Schema.Modules(avModuleIdx)
+                                If modAnta IsNot Nothing AndAlso
+                                   modAnta.InnerCells IsNot Nothing AndAlso
+                                   avInnerIdx < modAnta.InnerCells.Count Then
+                                    Dim fillAnta = modAnta.InnerCells(avInnerIdx).Fill
+                                    If fillAnta IsNot Nothing AndAlso fillAnta.VetroId > 0 Then
+                                        f.VetroSpessoreMM = GetVetroSpessore(fillAnta.VetroId)
+                                    End If
+                                End If
+                            End If
+                        Catch
+                        End Try
+
+                        If f.ShowDialog(Me) = DialogResult.OK Then
+
+                            If f.RichiestaEliminaVetro Then
+
+                                Dim json As String = If(_modello.CellsJson, "")
+                                Dim it As TS_SOFTWARE.CellsJsonV2.CellItem =
+                                    TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.GetCell(json, avCellIdx)
+
+                                If it IsNot Nothing AndAlso
+                                   it.Schema IsNot Nothing AndAlso
+                                   it.Schema.Modules IsNot Nothing AndAlso
+                                   avModuleIdx < it.Schema.Modules.Count Then
+
+                                    Dim mod0 As TS_SOFTWARE.CellsJsonV2.CellModule = it.Schema.Modules(avModuleIdx)
+
+                                    If mod0 IsNot Nothing AndAlso
+                                       mod0.InnerCells IsNot Nothing AndAlso
+                                       avInnerIdx < mod0.InnerCells.Count Then
+
+                                        If mod0.InnerCells(avInnerIdx).Fill Is Nothing Then
+                                            mod0.InnerCells(avInnerIdx).Fill = New TS_SOFTWARE.CellsJsonV2.ModuleFillSpec()
+                                        End If
+                                        mod0.InnerCells(avInnerIdx).Fill.Kind = CInt(TS_SOFTWARE.CellsJsonV2.FillKindV2.NONE)
+                                        mod0.InnerCells(avInnerIdx).Fill.VetroId = 0
+                                    End If
+
+                                    TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.NormalizeCell(it)
+                                    _modello.CellsJson =
+                                        TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.UpsertCell(json, it)
+
+                                    SalvaCellsJsonSuDb()
+                                    RebuildAllStaging()
+
+                                    _autoZoomDone = False
+                                    picVistaInternaEsterna.Invalidate()
+                                End If
+
+                            ElseIf f.SelectedFermaVetroId > 0 Then
+                                '================================================
+                                ' SALVA FERMAVETRO sul vetro anta
+                                '================================================
+                                Dim json As String = If(_modello.CellsJson, "")
+                                Dim it As TS_SOFTWARE.CellsJsonV2.CellItem =
+                                    TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.GetCell(json, avCellIdx)
+
+                                If it IsNot Nothing AndAlso
+                                   it.Schema IsNot Nothing AndAlso
+                                   it.Schema.Modules IsNot Nothing AndAlso
+                                   avModuleIdx < it.Schema.Modules.Count Then
+
+                                    Dim mod0 As TS_SOFTWARE.CellsJsonV2.CellModule = it.Schema.Modules(avModuleIdx)
+
+                                    If mod0 IsNot Nothing AndAlso
+                                       mod0.InnerCells IsNot Nothing AndAlso
+                                       avInnerIdx < mod0.InnerCells.Count Then
+
+                                        If mod0.InnerCells(avInnerIdx).Fill Is Nothing Then
+                                            mod0.InnerCells(avInnerIdx).Fill = New TS_SOFTWARE.CellsJsonV2.ModuleFillSpec()
+                                        End If
+                                        mod0.InnerCells(avInnerIdx).Fill.FermavetroId = f.SelectedFermaVetroId
+                                    End If
+
+                                    TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.NormalizeCell(it)
+                                    _modello.CellsJson =
+                                        TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.UpsertCell(json, it)
+
+                                    SalvaCellsJsonSuDb()
+                                    RebuildAllStaging()
+
+                                    _autoZoomDone = False
+                                    picVistaInternaEsterna.Invalidate()
+                                End If
+
+                            End If
+
+                        End If
+                    End Using
+
+                Catch ex As Exception
+                    Debug.WriteLine("[CLICK VETRO ANTA] " & ex.Message)
+                End Try
+
+                Return
+            End If
+
         End If
 
         '================================================
@@ -1867,6 +2324,7 @@ Handles picVistaInternaEsterna.MouseDown
                                         )
 
                                             SalvaCellsJsonSuDb()
+                                            RebuildAllStaging()
                                         End If
                                     End If
                                 End If
@@ -2713,23 +3171,7 @@ Handles picVistaInternaEsterna.MouseDown
     )
 
                             SalvaCellsJsonSuDb()
-
-                            Dim staging As New CutListStagingService(GetConnString())
-
-                            Dim vistaInt As Integer = 0
-                            If Not rbVistaInterna.Checked Then
-                                vistaInt = 1
-                            End If
-
-                            staging.RebuildVetri(
-    SessioneUtente.UserId.ToString(),
-    "",
-    "CATALOGO",
-    Nothing,
-    vistaInt,
-    _ctxLast,
-    _modello
-)
+                            RebuildAllStaging()
 
                             _autoZoomDone = False
                             picVistaInternaEsterna.Invalidate()
@@ -2997,8 +3439,8 @@ TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.AppendNode(
 
                         SalvaDivisioniSuDb()
 
-                        ' ✅ STAGING BARRE: rigenera dopo inserimento divisione
-                        RebuildStagingBarre_TelaioPlusDiv()
+                        ' ✅ STAGING: rigenera dopo inserimento divisione
+                        RebuildAllStaging()
 
                         _autoZoomDone = False
                         picVistaInternaEsterna.Invalidate()
@@ -3123,8 +3565,8 @@ TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.AppendNode(
                         End Select
                         SalvaTaglioZetaSuDb()
 
-                        ' ✅ STAGING BARRE: rigenera dopo modifica Zeta
-                        RebuildStagingBarre_TelaioPlusDiv() ' ✅ mantiene DIV + aggiorna tutto
+                        ' ✅ STAGING: rigenera dopo modifica Zeta
+                        RebuildAllStaging()
 
                         _autoZoomDone = False
                         picVistaInternaEsterna.Invalidate()
@@ -3143,8 +3585,8 @@ TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.AppendNode(
                         SetAccJsonByLato(_modello, latoLogico, jsonDopo)
                         SalvaAccoppiatoriSuDb()
 
-                        ' ✅ STAGING BARRE: rigenera DOPO exclude ACC (telaio + div)
-                        RebuildStagingBarre_TelaioPlusDiv()
+                        ' ✅ STAGING: rigenera DOPO exclude ACC
+                        RebuildAllStaging()
 
                         SyncAccLegacyFromJson(latoLogico, view.Vista)
 
@@ -3226,8 +3668,8 @@ TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.AppendNode(
                     SetAccJsonByLato(_modello, latoLogico, jsonNewAppend)
                     SalvaAccoppiatoriSuDb()
 
-                    ' ✅ STAGING BARRE: rigenera DOPO add ACC (telaio + div)
-                    RebuildStagingBarre_TelaioPlusDiv()
+                    ' ✅ STAGING: rigenera DOPO add ACC
+                    RebuildAllStaging()
 
                     SyncAccLegacyFromJson(latoLogico, view.Vista)
 
@@ -3306,7 +3748,10 @@ TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.AppendNode(
         '--------------------------------------------------------
         v.HoverCellIndex = _hoverCellIndex
         v.SelectedCellIndex = _selectedCellIndex
-        v.HoverVetroCellIndex = _hoverVetroIndex   ' <-- vetro hover (cellIndex)
+        v.HoverVetroCellIndex = _hoverVetroIndex
+        v.HoverFermavetroCell = _hoverFermavetroIndex
+        v.HoverFermavetroLato = _hoverFermavetroLato
+        v.MouseScreenPt = _lastMousePt
 
         '--------------------------------------------------------
         ' 6B) Ante / Vetro anta / Maniglia
@@ -3317,6 +3762,9 @@ TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.AppendNode(
 
         v.HoverAntaVetroCellIndex = _hoverAntaVetroCellIndex
         v.HoverAntaVetroModuleIndex = _hoverAntaVetroModuleIndex
+        v.HoverAntaFermavetroCell = _hoverAntaFermavetroCell
+        v.HoverAntaFermavetroModule = _hoverAntaFermavetroModule
+        v.HoverAntaFermavetroLato = _hoverAntaFermavetroLato
 
         v.HoverManigliaCellIndex = _hoverManigliaCellIndex
         v.HoverManigliaModuleIndex = _hoverManigliaModuleIndex
@@ -3779,6 +4227,156 @@ WHERE id_usuario = @idu
                 cmd.ExecuteNonQuery()
             End Using
         End Using
+
+    End Sub
+
+    Private Sub RenderDivisioniSimmetriche(kind As FrameGeometryContext.QuoteKind)
+
+        Dim targetType As TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.DivType =
+            If(kind = FrameGeometryContext.QuoteKind.Traverso,
+               TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.DivType.TRAVERSO,
+               TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.DivType.MONTANTE)
+
+        Dim root As TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.Root =
+            TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.LoadRoot(If(_modello.DivisioniJson, ""))
+
+        If root Is Nothing OrElse root.Divisioni Is Nothing OrElse root.Divisioni.Items Is Nothing Then Exit Sub
+
+        Dim nodi As List(Of TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.DivNode) =
+            root.Divisioni.Items.
+                Where(Function(n) n IsNot Nothing AndAlso n.Enabled AndAlso n.Type = targetType).
+                OrderBy(Function(n) n.Pos.Ratio).
+                ToList()
+
+        Dim count As Integer = nodi.Count
+        If count < 1 Then Exit Sub
+
+        ' N divisori creano N+1 celle -> ratio (i+1)/(N+1) rende tutte le celle uguali
+        For i As Integer = 0 To count - 1
+            nodi(i).Pos.Ratio = CDbl(i + 1) / CDbl(count + 1)
+            nodi(i).Pos.OffsetMM = 0
+            nodi(i).Pos.Lock = TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.LockMode.RATIO
+        Next
+
+        _modello.DivisioniJson = TS_SOFTWARE.DivisioniJson.JsonMontanteTraverso.SaveRoot(root)
+        SalvaDivisioniSuDb()
+        _pendingStagingRebuild = True
+        _autoZoomDone = False
+        picVistaInternaEsterna.Invalidate()
+
+    End Sub
+
+    Private Sub RenderAnteSimmetriche(hitDiv As FrameGeometryContext.QuoteHit,
+                                       anteHit As List(Of FrameGeometryContext.QuoteHit))
+
+        If hitDiv Is Nothing OrElse anteHit Is Nothing OrElse anteHit.Count < 2 Then Exit Sub
+
+        Dim cellIdx As Integer = hitDiv.CellIndex
+
+        Dim parsed As TS_SOFTWARE.CellsJsonV2.CellsRoot = Nothing
+        Try
+            parsed = TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.FromJson(_modello.CellsJson)
+        Catch
+        End Try
+        If parsed Is Nothing Then Exit Sub
+
+        Dim targetCell As TS_SOFTWARE.CellsJsonV2.CellItem = Nothing
+        For Each ci As TS_SOFTWARE.CellsJsonV2.CellItem In parsed.Items
+            If ci IsNot Nothing AndAlso ci.CellIndex = cellIdx Then
+                targetCell = ci
+                Exit For
+            End If
+        Next
+        If targetCell Is Nothing OrElse targetCell.Schema Is Nothing Then Exit Sub
+
+        Dim mods As List(Of TS_SOFTWARE.CellsJsonV2.CellModule) = targetCell.Schema.Modules
+        If mods Is Nothing Then Exit Sub
+
+        Dim anteModuli As List(Of TS_SOFTWARE.CellsJsonV2.CellModule) =
+            mods.Where(Function(mm) mm IsNot Nothing AndAlso
+                       mm.Role = CInt(TS_SOFTWARE.CellsJsonV2.ModuleRoleV2.ANTA)).ToList()
+        If anteModuli Is Nothing OrElse anteModuli.Count < 2 Then Exit Sub
+
+        Dim ratioUguale As Double = 1.0R / CDbl(anteModuli.Count)
+        For Each mm As TS_SOFTWARE.CellsJsonV2.CellModule In anteModuli
+            If mm.Split Is Nothing Then mm.Split = New TS_SOFTWARE.CellsJsonV2.ModuleSplitSpec()
+            mm.Split.SizeMode = CInt(TS_SOFTWARE.CellsJsonV2.SizeModeV2.RATIO)
+            mm.Split.Ratio = ratioUguale
+        Next
+
+        _modello.CellsJson = TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.ToJson(parsed)
+        SalvaCellsJsonSuDb()
+        _pendingStagingRebuild = True
+        _autoZoomDone = False
+        picVistaInternaEsterna.Invalidate()
+
+    End Sub
+
+    Private Sub AggiornaRatioAnta(hitDiv As FrameGeometryContext.QuoteHit,
+                                   anteHit As List(Of FrameGeometryContext.QuoteHit),
+                                   newW As Integer)
+
+        If hitDiv Is Nothing OrElse anteHit Is Nothing OrElse anteHit.Count < 2 Then Exit Sub
+
+        Dim totalW As Double = anteHit.Sum(Function(q) CDbl(q.ValueMM))
+        If totalW <= 0 Then Exit Sub
+
+        Dim cellIdx As Integer = hitDiv.CellIndex
+        Dim modIdx As Integer = hitDiv.ModuleIndex
+
+        Dim parsed As TS_SOFTWARE.CellsJsonV2.CellsRoot = Nothing
+        Try
+            parsed = TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.FromJson(_modello.CellsJson)
+        Catch
+        End Try
+        If parsed Is Nothing Then Exit Sub
+
+        Dim targetCell As TS_SOFTWARE.CellsJsonV2.CellItem = Nothing
+        For Each ci As TS_SOFTWARE.CellsJsonV2.CellItem In parsed.Items
+            If ci IsNot Nothing AndAlso ci.CellIndex = cellIdx Then
+                targetCell = ci
+                Exit For
+            End If
+        Next
+        If targetCell Is Nothing OrElse targetCell.Schema Is Nothing Then Exit Sub
+
+        Dim mods As List(Of TS_SOFTWARE.CellsJsonV2.CellModule) = targetCell.Schema.Modules
+        If mods Is Nothing OrElse mods.Count < 2 Then Exit Sub
+
+        Dim anteModuli As List(Of TS_SOFTWARE.CellsJsonV2.CellModule) =
+            mods.Where(Function(mm) mm IsNot Nothing AndAlso
+                       mm.Role = CInt(TS_SOFTWARE.CellsJsonV2.ModuleRoleV2.ANTA)).ToList()
+        If anteModuli Is Nothing OrElse anteModuli.Count < 2 Then Exit Sub
+
+        Dim targetMod As TS_SOFTWARE.CellsJsonV2.CellModule = Nothing
+        If modIdx >= 0 AndAlso modIdx < anteModuli.Count Then
+            targetMod = anteModuli(modIdx)
+        End If
+        If targetMod Is Nothing Then Exit Sub
+
+        Dim newRatio As Double = CDbl(newW) / totalW
+        Dim remaining As Double = 1.0R - newRatio
+        Dim otherSum As Double = anteModuli.
+            Where(Function(mm) mm IsNot targetMod).
+            Sum(Function(mm) If(mm.Split?.Ratio > 0, mm.Split.Ratio, 1.0R))
+
+        For Each mm As TS_SOFTWARE.CellsJsonV2.CellModule In anteModuli
+
+            If mm.Split Is Nothing Then mm.Split = New TS_SOFTWARE.CellsJsonV2.ModuleSplitSpec()
+            mm.Split.SizeMode = CInt(TS_SOFTWARE.CellsJsonV2.SizeModeV2.RATIO)
+            If mm Is targetMod Then
+                mm.Split.Ratio = newRatio
+            Else
+                Dim oldR As Double = If(mm.Split.Ratio > 0, mm.Split.Ratio, 1.0R / CDbl(anteModuli.Count))
+                mm.Split.Ratio = (oldR / otherSum) * remaining
+            End If
+        Next
+
+        _modello.CellsJson = TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.ToJson(parsed)
+        SalvaCellsJsonSuDb()
+        _pendingStagingRebuild = True
+        _autoZoomDone = False
+        picVistaInternaEsterna.Invalidate()
 
     End Sub
 
@@ -5382,6 +5980,79 @@ Handles Me.FormClosed
     ' STAGING BARRE - solo telaio (4 lati)
     ' - chiamata UNA volta in Load (non nel Paint)
     '=========================================================
+    '=========================================================
+    ' REBUILD ALL STAGING
+    ' Punto unico che aggiorna TUTTO: vetri + barre telaio +
+    ' divisioni + ante. Chiamare ogni volta che cambia
+    ' qualcosa (quote, JSON celle, vetro, anta, div, acc).
+    '=========================================================
+    Private Sub RebuildAllStaging()
+
+        If _modello Is Nothing OrElse _orchestrator Is Nothing Then Exit Sub
+
+        Try
+            Dim connStr As String = GetConnString()
+            If String.IsNullOrWhiteSpace(connStr) Then Exit Sub
+
+            Dim svc As New CutListStagingService(connStr)
+
+            '================================================
+            ' Build ctx con celle + div (come nel Paint)
+            '================================================
+            Dim input As FrameInput = _orchestrator.MapToInputPub(_modello)
+            If input Is Nothing Then Exit Sub
+
+            Dim ctx As FrameGeometryContext = _orchestrator.Builder.Build(input)
+            If ctx Is Nothing Then Exit Sub
+
+            EnsureCellsTree(ctx)
+            Dim vistaNow As TipoVista = If(rbVistaEsterna.Checked, TipoVista.Esterna, TipoVista.Interna)
+            ApplyDivisionToCells(ctx, vistaNow)
+            _ctxLast = ctx
+
+            '================================================
+            ' Parametri comuni
+            '================================================
+            Dim userId As String = ""
+            Try : userId = SessioneUtente.UserId.ToString() : Catch : End Try
+            If String.IsNullOrWhiteSpace(userId) Then Exit Sub
+
+            Dim elementoGuid As String = If(_modello.ElementoId, "")
+            If String.IsNullOrWhiteSpace(elementoGuid) Then Exit Sub
+
+            Dim origine As String = "CATALOGO"
+            Try : origine = _modello.Origine.ToString() : Catch : End Try
+
+            Dim offerItemId As Integer? = Nothing
+            Dim vista As Integer = If(rbVistaEsterna.Checked, 1, 0)
+
+            '================================================
+            ' 1) VETRI
+            '================================================
+            svc.RebuildVetri(userId, elementoGuid, origine, offerItemId, vista, ctx, _modello)
+
+            '================================================
+            ' 2) BARRE TELAIO + DIVISIONI (montanti/traversi)
+            '================================================
+            svc.RebuildBarre_TelaioOnly(userId, elementoGuid, origine, offerItemId, vista, ctx, _modello)
+            svc.RebuildBarre_TelaioPlusDiv(userId, elementoGuid, origine, offerItemId, vista, ctx, _modello)
+
+            '================================================
+            ' 3) PROFILI ANTE
+            '================================================
+            svc.RebuildBarre_Ante(userId, elementoGuid, origine, offerItemId, vista, ctx, _modello)
+
+            '================================================
+            ' 4) FERMAVETRI
+            '================================================
+            svc.RebuildFermavetro(userId, elementoGuid, origine, offerItemId, vista, ctx, _modello)
+
+        Catch ex As Exception
+            Debug.WriteLine("[RebuildAllStaging ERROR] " & ex.Message)
+        End Try
+
+    End Sub
+
     Private Sub RebuildStagingBarre_Telaio()
 
         If _modello Is Nothing OrElse _orchestrator Is Nothing Then Exit Sub
@@ -5503,6 +6174,32 @@ Handles Me.FormClosed
             ' (questa routine deve cancellare e reinserire SOLO le righe DIV)
             '=====================================================
             svc.RebuildBarre_TelaioPlusDiv(
+            userId:=userId,
+            elementoGuid:=elementoGuid,
+            origine:=origine,
+            offerItemId:=offerItemId,
+            vista:=vista,
+            ctx:=ctx,
+            modello:=_modello
+        )
+
+            '=====================================================
+            ' STEP C: profili ante (Parte=4)
+            '=====================================================
+            svc.RebuildBarre_Ante(
+            userId:=userId,
+            elementoGuid:=elementoGuid,
+            origine:=origine,
+            offerItemId:=offerItemId,
+            vista:=vista,
+            ctx:=ctx,
+            modello:=_modello
+        )
+
+            '=====================================================
+            ' STEP D: fermavetri
+            '=====================================================
+            svc.RebuildFermavetro(
             userId:=userId,
             elementoGuid:=elementoGuid,
             origine:=origine,

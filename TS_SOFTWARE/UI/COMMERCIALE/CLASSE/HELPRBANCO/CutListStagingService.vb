@@ -146,7 +146,7 @@ Public NotInheritable Class CutListStagingService
     Public Sub EnsureSchema()
         EnsureSchema_Vetri()
         EnsureSchema_Barre()
-        'TODO: EnsureSchema_Rinforzi()
+        EnsureSchema_Fermavetro()
     End Sub
 
     '=========================================================
@@ -157,7 +157,8 @@ Public NotInheritable Class CutListStagingService
 
         ClearVetriForUser(userId)
         ClearBarreForUser(userId)
-        'TODO: ClearRinforziForUser(userId)
+        ClearAnteForUser(userId)
+        ClearFermavetroForUser(userId)
     End Sub
 
 #Region "========================= VETRI (GIÀ OK) ========================="
@@ -3765,6 +3766,603 @@ ORDER BY ordine ASC;", cn, tr)
     End Sub
 #End Region
 
+#Region "========================= ANTE (PARTE=4) ========================="
+
+    Public Sub ClearAnteForUser(userId As String)
+        If String.IsNullOrWhiteSpace(userId) Then Exit Sub
+
+        Using cn As New SQLiteConnection(_connStr)
+            cn.Open()
+            Using cmd As New SQLiteCommand("
+DELETE FROM ElementiInLavorazioneBarre
+WHERE UserId = @u
+  AND Parte = 4;", cn)
+                cmd.Parameters.AddWithValue("@u", userId)
+                cmd.ExecuteNonQuery()
+            End Using
+        End Using
+    End Sub
+
+    '=========================================================
+    ' RebuildBarre_Ante
+    '---------------------------------------------------------
+    ' Inserisce i profili anta (Parte=4) per ogni modulo ANTA
+    ' nella cella JSON del modello.
+    ' Struttura per riga:
+    '   Lato 0=TOP  1=RIGHT  2=BOTTOM  3=LEFT  4=ScambioBattuta
+    '   DivNodeId = moduleIndex (riutilizzato per ANTA)
+    '   CellIndex = cellIndex
+    '=========================================================
+    Public Sub RebuildBarre_Ante(userId As String,
+                                 elementoGuid As String,
+                                 origine As String,
+                                 offerItemId As Integer?,
+                                 vista As Integer,
+                                 ctx As FrameGeometryContext,
+                                 modello As ModelloElemento)
+
+        If String.IsNullOrWhiteSpace(userId) Then Exit Sub
+        If String.IsNullOrWhiteSpace(elementoGuid) Then Exit Sub
+        If ctx Is Nothing OrElse modello Is Nothing Then Exit Sub
+
+        Dim vistaSafe As Integer = vista
+        If vistaSafe <> CInt(TipoVista.Interna) AndAlso vistaSafe <> CInt(TipoVista.Esterna) Then
+            vistaSafe = CInt(TipoVista.Interna)
+        End If
+
+        Dim listaCelle = ctx.CelleInterno
+        If listaCelle Is Nothing OrElse listaCelle.Count = 0 Then Exit Sub
+
+        Dim cellsJson As String = If(modello.CellsJson, "")
+        Dim origineSafe As String = If(String.IsNullOrWhiteSpace(origine), "CATALOGO", origine.Trim())
+        Dim pellicola As Integer = CalcPellicolaLati(modello.ColoreInternoId, modello.ColoreEsternoId)
+
+        Const PARTE_ANTA As Integer = 4
+
+        Using cn As New SQLiteConnection(_connStr)
+            cn.Open()
+
+            Using tr = cn.BeginTransaction()
+
+                '====================================================
+                ' DELETE Parte=4 per questo elemento
+                '====================================================
+                Using cmdDel As New SQLiteCommand("
+DELETE FROM ElementiInLavorazioneBarre
+WHERE UserId = @u
+  AND ElementoGuid = @eg
+  AND Vista = @v
+  AND Parte = @p;", cn, tr)
+                    cmdDel.Parameters.AddWithValue("@u", userId)
+                    cmdDel.Parameters.AddWithValue("@eg", elementoGuid)
+                    cmdDel.Parameters.AddWithValue("@v", vistaSafe)
+                    cmdDel.Parameters.AddWithValue("@p", PARTE_ANTA)
+                    cmdDel.ExecuteNonQuery()
+                End Using
+
+                '====================================================
+                ' INSERT command riutilizzabile
+                '====================================================
+                Using cmdIns As New SQLiteCommand("
+INSERT INTO ElementiInLavorazioneBarre
+(UserId, ElementoGuid, CodiceArticolo, Origine, OfferItemId, Vista,
+ Parte, Lato, Orientamento, ProfiloId, Descrizione,
+ LunghezzaMM, Quantita, Angolo1, Angolo2,
+ ColoreInternoId, ColoreEsternoId, PellicolaLati,
+ FornitoreId, PrezzoML, Metri, CostoTot,
+ ParentBarraId, DivNodeId, CellIndex, ZetaRefilataMM, Note, UpdatedUtc)
+VALUES
+(@u, @eg, @cod, @or, @oi, @v,
+ @parte, @lato, @ori, @pid, @des,
+ @len, @qta, @a1, @a2,
+ @ci, @ce, @pel,
+ @fid, @pml, @m, @ct,
+ @parentId, @divId, @cellIdx, @zeta, @note, strftime('%Y-%m-%dT%H:%M:%fZ','now'));", cn, tr)
+
+                    cmdIns.Parameters.Add("@u", DbType.String)
+                    cmdIns.Parameters.Add("@eg", DbType.String)
+                    cmdIns.Parameters.Add("@cod", DbType.String)
+                    cmdIns.Parameters.Add("@or", DbType.String)
+                    cmdIns.Parameters.Add("@oi", DbType.Int32)
+                    cmdIns.Parameters.Add("@v", DbType.Int32)
+                    cmdIns.Parameters.Add("@parte", DbType.Int32)
+                    cmdIns.Parameters.Add("@lato", DbType.Int32)
+                    cmdIns.Parameters.Add("@ori", DbType.Int32)
+                    cmdIns.Parameters.Add("@pid", DbType.Int32)
+                    cmdIns.Parameters.Add("@des", DbType.String)
+                    cmdIns.Parameters.Add("@len", DbType.Int32)
+                    cmdIns.Parameters.Add("@qta", DbType.Int32)
+                    cmdIns.Parameters.Add("@a1", DbType.Int32)
+                    cmdIns.Parameters.Add("@a2", DbType.Int32)
+                    cmdIns.Parameters.Add("@ci", DbType.Int32)
+                    cmdIns.Parameters.Add("@ce", DbType.Int32)
+                    cmdIns.Parameters.Add("@pel", DbType.Int32)
+                    cmdIns.Parameters.Add("@fid", DbType.Int32)
+                    cmdIns.Parameters.Add("@pml", DbType.Double)
+                    cmdIns.Parameters.Add("@m", DbType.Double)
+                    cmdIns.Parameters.Add("@ct", DbType.Double)
+                    cmdIns.Parameters.Add("@parentId", DbType.Int64)
+                    cmdIns.Parameters.Add("@divId", DbType.Int32)
+                    cmdIns.Parameters.Add("@cellIdx", DbType.Int32)
+                    cmdIns.Parameters.Add("@zeta", DbType.Int32)
+                    cmdIns.Parameters.Add("@note", DbType.String)
+
+                    '====================================================
+                    ' Loop celle
+                    '====================================================
+                    For i As Integer = 0 To listaCelle.Count - 1
+
+                        Dim c = listaCelle(i)
+                        If c Is Nothing Then Continue For
+                        If c.Rect.Width <= 0 OrElse c.Rect.Height <= 0 Then Continue For
+
+                        Dim itV2 As TS_SOFTWARE.CellsJsonV2.CellItem =
+                            TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.GetCell(cellsJson, i)
+
+                        If itV2 Is Nothing Then Continue For
+                        If Not itV2.Enabled Then Continue For
+                        If itV2.Schema Is Nothing Then Continue For
+                        If itV2.Schema.Modules Is Nothing OrElse itV2.Schema.Modules.Count = 0 Then Continue For
+
+                        Dim wCellMm As Integer = CInt(Math.Round(c.Rect.Width))
+                        Dim hCellMm As Integer = CInt(Math.Round(c.Rect.Height))
+
+                        For m As Integer = 0 To itV2.Schema.Modules.Count - 1
+
+                            Dim modV2 As TS_SOFTWARE.CellsJsonV2.CellModule = itV2.Schema.Modules(m)
+                            If modV2 Is Nothing Then Continue For
+                            If Not modV2.Enabled Then Continue For
+                            If modV2.Role <> CInt(TS_SOFTWARE.CellsJsonV2.ModuleRoleV2.ANTA) Then Continue For
+
+                            '============================================
+                            ' Profilo anta e misure
+                            '============================================
+                            Dim profiloAntaId As Integer = modello.AntaProfiloId
+
+                            If modV2.Profiles IsNot Nothing AndAlso
+                               modV2.Profiles.Anta IsNot Nothing AndAlso
+                               modV2.Profiles.Anta.ProfiloId > 0 Then
+                                profiloAntaId = modV2.Profiles.Anta.ProfiloId
+                            End If
+
+                            If profiloAntaId <= 0 Then Continue For
+
+                            '============================================
+                            ' Angoli taglio da JSON (default 45)
+                            '============================================
+                            Dim taglioTop As Integer = 45
+                            Dim taglioRight As Integer = 45
+                            Dim taglioBottom As Integer = 45
+                            Dim taglioLeft As Integer = 45
+
+                            Try
+                                If modV2.Profiles IsNot Nothing AndAlso
+                                   modV2.Profiles.Anta IsNot Nothing AndAlso
+                                   modV2.Profiles.Anta.Taglio IsNot Nothing Then
+
+                                    Dim tg = modV2.Profiles.Anta.Taglio
+                                    If tg.Top > 0 Then taglioTop = tg.Top
+                                    If tg.Right > 0 Then taglioRight = tg.Right
+                                    If tg.Bottom > 0 Then taglioBottom = tg.Bottom
+                                    If tg.Left > 0 Then taglioLeft = tg.Left
+                                End If
+                            Catch
+                            End Try
+
+                            '============================================
+                            ' Dimensioni modulo (rapporto split)
+                            '============================================
+                            Dim ratio As Double = 1.0R
+                            If modV2.Split IsNot Nothing AndAlso modV2.Split.Ratio > 0 Then
+                                ratio = modV2.Split.Ratio
+                            End If
+
+                            Dim wModuloMm As Integer = wCellMm
+                            Dim hModuloMm As Integer = hCellMm
+
+                            If itV2.Schema.Modules.Count > 1 Then
+                                wModuloMm = CInt(Math.Round(wCellMm * ratio))
+                            End If
+                            If wModuloMm <= 0 Then wModuloMm = wCellMm
+                            If hModuloMm <= 0 Then hModuloMm = hCellMm
+
+                            '============================================
+                            ' Calcolo dimensioni reali anta (sormonto/rientro)
+                            '============================================
+                            Dim spInt As Integer = 40
+                            Dim sormontoI As Integer = 0
+                            Dim rientroJ As Integer = 0
+
+                            If profiloAntaId > 0 Then
+                                Try
+                                    Dim repo As New ProfiliRepository(_connStr)
+                                    Dim mis = repo.GetMisure(profiloAntaId)
+                                    If mis IsNot Nothing Then
+                                        If mis.SpessoreInternoMM > 0 Then spInt = mis.SpessoreInternoMM
+                                        If mis.I > 0 Then sormontoI = mis.I
+                                        If mis.J > 0 Then rientroJ = mis.J
+                                    End If
+                                Catch
+                                End Try
+                            End If
+
+                            Dim telaioLeftPresente As Boolean = (modello.LeftProfiloId > 0)
+                            Dim telaioRightPresente As Boolean = (modello.RightProfiloId > 0)
+                            Dim telaioTopPresente As Boolean = (modello.TopProfiloId > 0)
+                            Dim telaioBottomPresente As Boolean = (modello.BottomProfiloId > 0)
+
+                            If itV2.Schema.Modules.Count = 2 Then
+                                If m = 0 Then
+                                    telaioRightPresente = False
+                                ElseIf m = 1 Then
+                                    telaioLeftPresente = False
+                                End If
+                            End If
+
+                            Dim extLeft As Integer = If(telaioLeftPresente, sormontoI, -rientroJ)
+                            Dim extRight As Integer = If(telaioRightPresente, sormontoI, -rientroJ)
+                            Dim extTop As Integer = If(telaioTopPresente, sormontoI, -rientroJ)
+                            Dim extBottom As Integer = If(telaioBottomPresente, sormontoI, -rientroJ)
+
+                            Dim wAntaReale As Integer = Math.Max(1, wModuloMm + extLeft + extRight)
+                            Dim hAntaReale As Integer = Math.Max(1, hModuloMm + extTop + extBottom)
+
+                            '============================================
+                            ' Inserimento 4 profili anta perimetrali
+                            '============================================
+                            ' TOP (orizzontale): A1=TaglioLeft, A2=TaglioRight
+                            InsertBarraAnta(cmdIns, cn, tr,
+                                userId, elementoGuid, origineSafe, offerItemId, vistaSafe,
+                                PARTE_ANTA, lato:=0, orientamento:=2,
+                                profiloId:=profiloAntaId,
+                                descrizione:=$"Anta TOP (Cell={i} Mod={m})",
+                                cellIndex:=i, moduleIndex:=m,
+                                baseLenMm:=wAntaReale,
+                                angolo1:=taglioLeft, angolo2:=taglioRight,
+                                coloreInternoId:=modello.ColoreInternoId,
+                                coloreEsternoId:=modello.ColoreEsternoId,
+                                pellicolaLati:=pellicola,
+                                modello:=modello)
+
+                            ' BOTTOM (orizzontale): A1=TaglioLeft, A2=TaglioRight
+                            InsertBarraAnta(cmdIns, cn, tr,
+                                userId, elementoGuid, origineSafe, offerItemId, vistaSafe,
+                                PARTE_ANTA, lato:=2, orientamento:=2,
+                                profiloId:=profiloAntaId,
+                                descrizione:=$"Anta BOTTOM (Cell={i} Mod={m})",
+                                cellIndex:=i, moduleIndex:=m,
+                                baseLenMm:=wAntaReale,
+                                angolo1:=taglioLeft, angolo2:=taglioRight,
+                                coloreInternoId:=modello.ColoreInternoId,
+                                coloreEsternoId:=modello.ColoreEsternoId,
+                                pellicolaLati:=pellicola,
+                                modello:=modello)
+
+                            ' LEFT (verticale): A1=TaglioTop, A2=TaglioBottom
+                            InsertBarraAnta(cmdIns, cn, tr,
+                                userId, elementoGuid, origineSafe, offerItemId, vistaSafe,
+                                PARTE_ANTA, lato:=3, orientamento:=1,
+                                profiloId:=profiloAntaId,
+                                descrizione:=$"Anta LEFT (Cell={i} Mod={m})",
+                                cellIndex:=i, moduleIndex:=m,
+                                baseLenMm:=hAntaReale,
+                                angolo1:=taglioTop, angolo2:=taglioBottom,
+                                coloreInternoId:=modello.ColoreInternoId,
+                                coloreEsternoId:=modello.ColoreEsternoId,
+                                pellicolaLati:=pellicola,
+                                modello:=modello)
+
+                            ' RIGHT (verticale): A1=TaglioTop, A2=TaglioBottom
+                            InsertBarraAnta(cmdIns, cn, tr,
+                                userId, elementoGuid, origineSafe, offerItemId, vistaSafe,
+                                PARTE_ANTA, lato:=1, orientamento:=1,
+                                profiloId:=profiloAntaId,
+                                descrizione:=$"Anta RIGHT (Cell={i} Mod={m})",
+                                cellIndex:=i, moduleIndex:=m,
+                                baseLenMm:=hAntaReale,
+                                angolo1:=taglioTop, angolo2:=taglioBottom,
+                                coloreInternoId:=modello.ColoreInternoId,
+                                coloreEsternoId:=modello.ColoreEsternoId,
+                                pellicolaLati:=pellicola,
+                                modello:=modello)
+
+                            '============================================
+                            ' ScambioBattuta (se abilitato)
+                            '============================================
+                            If modV2.Profiles IsNot Nothing AndAlso
+                               modV2.Profiles.ScambioBattuta IsNot Nothing AndAlso
+                               modV2.Profiles.ScambioBattuta.Enabled AndAlso
+                               modV2.Profiles.ScambioBattuta.ProfiloId > 0 Then
+
+                                Dim pidScambio As Integer = modV2.Profiles.ScambioBattuta.ProfiloId
+                                Dim lenScambio As Integer = hAntaReale
+
+                                InsertBarraAnta(cmdIns, cn, tr,
+                                    userId, elementoGuid, origineSafe, offerItemId, vistaSafe,
+                                    PARTE_ANTA, lato:=4, orientamento:=1,
+                                    profiloId:=pidScambio,
+                                    descrizione:=$"ScambioBattuta (Cell={i} Mod={m})",
+                                    cellIndex:=i, moduleIndex:=m,
+                                    baseLenMm:=lenScambio,
+                                    angolo1:=90, angolo2:=90,
+                                    coloreInternoId:=modello.ColoreInternoId,
+                                    coloreEsternoId:=modello.ColoreEsternoId,
+                                    pellicolaLati:=pellicola,
+                                    modello:=modello)
+                            End If
+
+                        Next ' moduli
+                    Next ' celle
+
+                End Using ' cmdIns
+
+                tr.Commit()
+
+            End Using ' tr
+        End Using ' cn
+
+    End Sub
+
+    '=========================================================
+    ' InsertBarraAnta - inserisce 1 profilo anta + figli DB
+    '=========================================================
+    Private Sub InsertBarraAnta(cmdIns As SQLiteCommand,
+                                cn As SQLiteConnection,
+                                tr As SQLiteTransaction,
+                                userId As String,
+                                elementoGuid As String,
+                                origine As String,
+                                offerItemId As Integer?,
+                                vista As Integer,
+                                parte As Integer,
+                                lato As Integer,
+                                orientamento As Integer,
+                                profiloId As Integer,
+                                descrizione As String,
+                                cellIndex As Integer,
+                                moduleIndex As Integer,
+                                baseLenMm As Integer,
+                                angolo1 As Integer,
+                                angolo2 As Integer,
+                                coloreInternoId As Integer,
+                                coloreEsternoId As Integer,
+                                pellicolaLati As Integer,
+                                modello As ModelloElemento)
+
+        If cmdIns Is Nothing OrElse modello Is Nothing Then Exit Sub
+        If profiloId <= 0 Then Exit Sub
+        If baseLenMm <= 0 Then Exit Sub
+
+        '====================================================
+        ' Lunghezza finale = base + extra taglio A1 + extra A2
+        '====================================================
+        Dim extra1 As Integer = GetExtraTaglioMM(profiloId, orientamento, angolo1, cn, tr)
+        Dim extra2 As Integer = GetExtraTaglioMM(profiloId, orientamento, angolo2, cn, tr)
+        Dim lenFinal As Integer = Math.Max(1, baseLenMm + extra1 + extra2)
+
+        '====================================================
+        ' Prezzo / costo
+        '====================================================
+        Dim fornitoreId As Integer = 0
+        Dim prezzoMl As Double = GetPrezzoMLProfilo_DaProfiloTecnico(profiloId, pellicolaLati, fornitoreId, cn, tr)
+
+        Dim qta As Integer = 1
+        Dim metri As Double = Math.Round((CDbl(lenFinal) / 1000.0R) * CDbl(qta), 6, MidpointRounding.AwayFromZero)
+        Dim costoTot As Double = Math.Round(prezzoMl * metri, 2, MidpointRounding.AwayFromZero)
+        prezzoMl = Math.Round(prezzoMl, 4, MidpointRounding.AwayFromZero)
+
+        '====================================================
+        ' Codice articolo
+        '====================================================
+        Dim codiceArticolo As String =
+            BuildCodiceArticolo_DB(
+                profiloTecnicoId:=profiloId,
+                marcaId:=modello.MarchioProfiloId,
+                serieId:=modello.SistemaId,
+                coloreInternoId:=coloreInternoId,
+                coloreEsternoId:=coloreEsternoId,
+                guarnizioneCode:="X",
+                cn:=cn,
+                tr:=tr)
+
+        '====================================================
+        ' INSERT PADRE
+        '====================================================
+        cmdIns.Parameters("@u").Value = userId
+        cmdIns.Parameters("@eg").Value = elementoGuid
+        cmdIns.Parameters("@cod").Value = If(codiceArticolo, "")
+        cmdIns.Parameters("@or").Value = origine
+
+        If offerItemId.HasValue Then
+            cmdIns.Parameters("@oi").Value = offerItemId.Value
+        Else
+            cmdIns.Parameters("@oi").Value = DBNull.Value
+        End If
+
+        cmdIns.Parameters("@v").Value = vista
+        cmdIns.Parameters("@parte").Value = parte
+        cmdIns.Parameters("@lato").Value = lato
+        cmdIns.Parameters("@ori").Value = orientamento
+        cmdIns.Parameters("@pid").Value = profiloId
+        cmdIns.Parameters("@des").Value = If(descrizione, "")
+        cmdIns.Parameters("@len").Value = lenFinal
+        cmdIns.Parameters("@qta").Value = qta
+        cmdIns.Parameters("@a1").Value = angolo1
+        cmdIns.Parameters("@a2").Value = angolo2
+        cmdIns.Parameters("@ci").Value = Math.Max(0, coloreInternoId)
+        cmdIns.Parameters("@ce").Value = Math.Max(0, coloreEsternoId)
+        cmdIns.Parameters("@pel").Value = Math.Max(0, pellicolaLati)
+
+        If fornitoreId > 0 Then
+            cmdIns.Parameters("@fid").Value = fornitoreId
+        Else
+            cmdIns.Parameters("@fid").Value = DBNull.Value
+        End If
+
+        cmdIns.Parameters("@pml").Value = prezzoMl
+        cmdIns.Parameters("@m").Value = metri
+        cmdIns.Parameters("@ct").Value = costoTot
+        cmdIns.Parameters("@parentId").Value = DBNull.Value
+        cmdIns.Parameters("@divId").Value = moduleIndex
+        cmdIns.Parameters("@cellIdx").Value = cellIndex
+        cmdIns.Parameters("@zeta").Value = 0
+        cmdIns.Parameters("@note").Value = $"ANTA base={baseLenMm} ext=({extra1},{extra2})"
+
+        cmdIns.ExecuteNonQuery()
+
+        Dim parentId As Long = 0
+        Using cmdLast As New SQLiteCommand("SELECT last_insert_rowid();", cn, tr)
+            Dim obj = cmdLast.ExecuteScalar()
+            If obj IsNot Nothing AndAlso obj IsNot DBNull.Value Then
+                Long.TryParse(obj.ToString(), parentId)
+            End If
+        End Using
+
+        If parentId <= 0 Then Exit Sub
+
+        '====================================================
+        ' FIGLI (rinforzi / composizioni) da DB
+        '====================================================
+        InsertFigliAnta(cmdIns, cn, tr,
+            userId, elementoGuid, origine, offerItemId, vista,
+            parte, lato, orientamento,
+            profiloId, parentId, baseLenMm,
+            angolo1, angolo2,
+            coloreInternoId, coloreEsternoId, pellicolaLati, modello)
+
+    End Sub
+
+    '=========================================================
+    ' InsertFigliAnta - inserisce righe FIGLIO da ProfiliTecnici_ComposizioneTaglio
+    '   ang1Padre / ang2Padre = angoli del profilo padre (es. 45/45 per anta)
+    '=========================================================
+    Private Sub InsertFigliAnta(cmdIns As SQLiteCommand,
+                                cn As SQLiteConnection,
+                                tr As SQLiteTransaction,
+                                userId As String,
+                                elementoGuid As String,
+                                origine As String,
+                                offerItemId As Integer?,
+                                vista As Integer,
+                                parte As Integer,
+                                lato As Integer,
+                                orientamento As Integer,
+                                profiloTecnicoId As Integer,
+                                parentId As Long,
+                                baseLenNoExtraMm As Integer,
+                                ang1Padre As Integer,
+                                ang2Padre As Integer,
+                                coloreInternoId As Integer,
+                                coloreEsternoId As Integer,
+                                pellicolaLati As Integer,
+                                modello As ModelloElemento)
+
+        If cmdIns Is Nothing OrElse parentId <= 0 Then Exit Sub
+        If profiloTecnicoId <= 0 Then Exit Sub
+
+        Try
+            Using cmdFigli As New SQLiteCommand("
+SELECT id AS taglio_id, codice, descrizione, COALESCE(quantita, 1) AS qta
+FROM ProfiliTecnici_ComposizioneTaglio
+WHERE profilo_tecnico_id = @ptid
+  AND rif = 'FIGLIO'
+  AND is_active = 1
+ORDER BY ordine ASC;", cn, tr)
+
+                cmdFigli.Parameters.AddWithValue("@ptid", profiloTecnicoId)
+
+                Using rd = cmdFigli.ExecuteReader()
+                    While rd.Read()
+
+                        Dim taglioIdFiglio As Integer = 0
+                        If Not IsDBNull(rd("taglio_id")) Then Integer.TryParse(rd("taglio_id").ToString(), taglioIdFiglio)
+                        If taglioIdFiglio <= 0 Then Continue While
+
+                        Dim cod As String = If(IsDBNull(rd("codice")), "", rd("codice").ToString().Trim())
+                        If String.IsNullOrWhiteSpace(cod) Then Continue While
+
+                        Dim des As String = If(IsDBNull(rd("descrizione")), "FIGLIO", rd("descrizione").ToString().Trim())
+
+                        Dim qFiglio As Integer = 1
+                        If Not IsDBNull(rd("qta")) Then Integer.TryParse(rd("qta").ToString(), qFiglio)
+                        qFiglio = Math.Max(1, qFiglio)
+
+                        '--------------------------------------------
+                        ' Angoli figlio: regola da DB + angoli padre
+                        '--------------------------------------------
+                        Dim regola As Integer = GetRegolaAngoli_ByTaglioId(taglioIdFiglio, orientamento, cn, tr)
+                        Dim a1F As Integer = ApplyRegolaAngolo(ang1Padre, regola)
+                        Dim a2F As Integer = ApplyRegolaAngolo(ang2Padre, regola)
+
+                        '--------------------------------------------
+                        ' Lunghezza figlio = base + extra (con angoli figlio)
+                        '--------------------------------------------
+                        Dim extraF1 As Integer = GetExtraTaglioMM_ByTaglioId(taglioIdFiglio, orientamento, a1F, cn, tr)
+                        Dim extraF2 As Integer = GetExtraTaglioMM_ByTaglioId(taglioIdFiglio, orientamento, a2F, cn, tr)
+
+                        Dim lenFiglio As Integer = Math.Max(0, baseLenNoExtraMm + extraF1 + extraF2)
+                        If lenFiglio <= 0 Then Continue While
+
+                        Dim fornFiglio As Integer = 0
+                        Dim prezzoBaseML As Double = GetPrezzoBaseML_ByTaglioId(taglioIdFiglio, fornFiglio, cn, tr)
+
+                        Dim metriFiglio As Double = Math.Round((CDbl(lenFiglio) / 1000.0R) * CDbl(qFiglio), 6, MidpointRounding.AwayFromZero)
+                        Dim costoTotFiglio As Double = Math.Round(prezzoBaseML * metriFiglio, 2, MidpointRounding.AwayFromZero)
+                        prezzoBaseML = Math.Round(prezzoBaseML, 4, MidpointRounding.AwayFromZero)
+
+                        cmdIns.Parameters("@u").Value = userId
+                        cmdIns.Parameters("@eg").Value = elementoGuid
+                        cmdIns.Parameters("@cod").Value = cod
+                        cmdIns.Parameters("@or").Value = origine
+
+                        If offerItemId.HasValue Then
+                            cmdIns.Parameters("@oi").Value = offerItemId.Value
+                        Else
+                            cmdIns.Parameters("@oi").Value = DBNull.Value
+                        End If
+
+                        cmdIns.Parameters("@v").Value = vista
+                        cmdIns.Parameters("@parte").Value = parte
+                        cmdIns.Parameters("@lato").Value = lato
+                        cmdIns.Parameters("@ori").Value = orientamento
+                        cmdIns.Parameters("@pid").Value = Math.Max(0, profiloTecnicoId)
+                        cmdIns.Parameters("@des").Value = des
+                        cmdIns.Parameters("@len").Value = lenFiglio
+                        cmdIns.Parameters("@qta").Value = qFiglio
+                        cmdIns.Parameters("@a1").Value = a1F
+                        cmdIns.Parameters("@a2").Value = a2F
+                        cmdIns.Parameters("@ci").Value = Math.Max(0, coloreInternoId)
+                        cmdIns.Parameters("@ce").Value = Math.Max(0, coloreEsternoId)
+                        cmdIns.Parameters("@pel").Value = Math.Max(0, pellicolaLati)
+
+                        If fornFiglio > 0 Then
+                            cmdIns.Parameters("@fid").Value = fornFiglio
+                        Else
+                            cmdIns.Parameters("@fid").Value = DBNull.Value
+                        End If
+
+                        cmdIns.Parameters("@pml").Value = prezzoBaseML
+                        cmdIns.Parameters("@m").Value = metriFiglio
+                        cmdIns.Parameters("@ct").Value = costoTotFiglio
+                        cmdIns.Parameters("@parentId").Value = parentId
+                        cmdIns.Parameters("@divId").Value = -1
+                        cmdIns.Parameters("@cellIdx").Value = -1
+                        cmdIns.Parameters("@zeta").Value = 0
+                        cmdIns.Parameters("@note").Value = "FIGLIO ANTA"
+
+                        cmdIns.ExecuteNonQuery()
+
+                    End While
+                End Using
+            End Using
+        Catch ex As Exception
+            Debug.WriteLine("[FIGLI ANTA ERROR] " & ex.Message)
+        End Try
+
+    End Sub
+
+#End Region
+
 #Region "========================= MIGRAZIONE HELPER ========================="
 
     '---------------------------------------------------------
@@ -3869,6 +4467,406 @@ LIMIT 1;", cn, tr)
         End Try
 
     End Function
+#End Region
+
+#Region "========================= FERMAVETRO ========================="
+
+    '=========================================================
+    ' Fermavetri: salvati in ElementiInLavorazioneBarre con Parte=5
+    '=========================================================
+    Public Const PARTE_FERMAVETRO As Integer = 5
+
+    Public Sub EnsureSchema_Fermavetro()
+        ' I fermavetri usano ElementiInLavorazioneBarre (già creata da EnsureSchema_Barre)
+        ' Nessuna tabella aggiuntiva necessaria.
+    End Sub
+
+    Public Sub ClearFermavetroForUser(userId As String)
+        If String.IsNullOrWhiteSpace(userId) Then Exit Sub
+        Using cn As New SQLiteConnection(_connStr)
+            cn.Open()
+            Using cmd As New SQLiteCommand("
+DELETE FROM ElementiInLavorazioneBarre
+WHERE UserId = @u AND Parte = @p;", cn)
+                cmd.Parameters.AddWithValue("@u", userId)
+                cmd.Parameters.AddWithValue("@p", PARTE_FERMAVETRO)
+                cmd.ExecuteNonQuery()
+            End Using
+        End Using
+    End Sub
+
+    '=========================================================
+    ' RebuildFermavetro
+    ' Rigenera i fermavetri in ElementiInLavorazioneBarre (Parte=5).
+    '
+    ' Lato:  0=Top, 1=Right, 2=Bottom, 3=Left (stesso schema barre)
+    ' CodiceArticolo: codice_tecnico ProfiliBase + ColoreId + pellicola "2" (solo interno)
+    '=========================================================
+    Public Sub RebuildFermavetro(userId As String,
+                                 elementoGuid As String,
+                                 origine As String,
+                                 offerItemId As Integer?,
+                                 vista As Integer,
+                                 ctx As FrameGeometryContext,
+                                 modello As ModelloElemento)
+
+        If String.IsNullOrWhiteSpace(userId) Then Exit Sub
+        If String.IsNullOrWhiteSpace(elementoGuid) Then Exit Sub
+        If ctx Is Nothing OrElse modello Is Nothing Then Exit Sub
+
+        Dim listaCelle = ctx.CelleInterno
+        If listaCelle Is Nothing OrElse listaCelle.Count = 0 Then Exit Sub
+
+        Dim cellsJson As String = If(modello.CellsJson, "")
+        Dim origineSafe As String = If(String.IsNullOrWhiteSpace(origine), "CATALOGO", origine.Trim())
+
+        Dim vistaSafe As Integer = vista
+        If vistaSafe <> CInt(TipoVista.Interna) AndAlso vistaSafe <> CInt(TipoVista.Esterna) Then
+            vistaSafe = CInt(TipoVista.Interna)
+        End If
+
+        Const PELLICOLA_SOLO_INTERNO As Integer = 2
+
+        Using cn As New SQLiteConnection(_connStr)
+            cn.Open()
+            Using tr = cn.BeginTransaction()
+
+                ' DELETE Parte=5 per questo elemento/vista
+                Using cmdDel As New SQLiteCommand("
+DELETE FROM ElementiInLavorazioneBarre
+WHERE UserId = @u AND ElementoGuid = @eg AND Vista = @v AND Parte = @p;", cn, tr)
+                    cmdDel.Parameters.AddWithValue("@u", userId)
+                    cmdDel.Parameters.AddWithValue("@eg", elementoGuid)
+                    cmdDel.Parameters.AddWithValue("@v", vistaSafe)
+                    cmdDel.Parameters.AddWithValue("@p", PARTE_FERMAVETRO)
+                    cmdDel.ExecuteNonQuery()
+                End Using
+
+                Using cmdIns As New SQLiteCommand("
+INSERT INTO ElementiInLavorazioneBarre
+(UserId, ElementoGuid, CodiceArticolo, Origine, OfferItemId, Vista,
+ Parte, Lato, Orientamento, ProfiloId, Descrizione,
+ LunghezzaMM, Quantita, Angolo1, Angolo2,
+ ColoreInternoId, ColoreEsternoId, PellicolaLati,
+ FornitoreId, PrezzoML, Metri, CostoTot,
+ ParentBarraId, DivNodeId, CellIndex, ZetaRefilataMM, Note, UpdatedUtc)
+VALUES
+(@u, @eg, @cod, @or, @oi, @v,
+ @parte, @lato, @ori, @pid, @des,
+ @len, 1, @a1, @a2,
+ @ci, @ce, @pel,
+ @fid, @pml, @mt, @ctot,
+ NULL, -1, @cellIdx, 0, NULL, strftime('%Y-%m-%dT%H:%M:%fZ','now'));", cn, tr)
+
+                    cmdIns.Parameters.Add("@u", DbType.String)
+                    cmdIns.Parameters.Add("@eg", DbType.String)
+                    cmdIns.Parameters.Add("@cod", DbType.String)
+                    cmdIns.Parameters.Add("@or", DbType.String)
+                    cmdIns.Parameters.Add("@oi", DbType.Int32)
+                    cmdIns.Parameters.Add("@v", DbType.Int32)
+                    cmdIns.Parameters.Add("@parte", DbType.Int32)
+                    cmdIns.Parameters.Add("@lato", DbType.Int32)
+                    cmdIns.Parameters.Add("@ori", DbType.Int32)
+                    cmdIns.Parameters.Add("@pid", DbType.Int32)
+                    cmdIns.Parameters.Add("@des", DbType.String)
+                    cmdIns.Parameters.Add("@len", DbType.Int32)
+                    cmdIns.Parameters.Add("@a1", DbType.Int32)
+                    cmdIns.Parameters.Add("@a2", DbType.Int32)
+                    cmdIns.Parameters.Add("@ci", DbType.Int32)
+                    cmdIns.Parameters.Add("@ce", DbType.Int32)
+                    cmdIns.Parameters.Add("@pel", DbType.Int32)
+                    cmdIns.Parameters.Add("@fid", DbType.Int32)
+                    cmdIns.Parameters.Add("@pml", DbType.Double)
+                    cmdIns.Parameters.Add("@mt", DbType.Double)
+                    cmdIns.Parameters.Add("@ctot", DbType.Double)
+                    cmdIns.Parameters.Add("@cellIdx", DbType.Int32)
+
+                    For i As Integer = 0 To listaCelle.Count - 1
+                        Dim c = listaCelle(i)
+                        If c Is Nothing Then Continue For
+                        If c.Rect.Width <= 0 OrElse c.Rect.Height <= 0 Then Continue For
+
+                        Dim itV2 As TS_SOFTWARE.CellsJsonV2.CellItem =
+                            TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.GetCell(cellsJson, i)
+                        If itV2 Is Nothing Then Continue For
+                        If Not itV2.Enabled Then Continue For
+                        If itV2.Schema Is Nothing Then Continue For
+                        If itV2.Schema.Modules Is Nothing OrElse itV2.Schema.Modules.Count = 0 Then Continue For
+
+                        Dim wCellMm As Integer = CInt(Math.Round(c.Rect.Width))
+                        Dim hCellMm As Integer = CInt(Math.Round(c.Rect.Height))
+
+                        For m As Integer = 0 To itV2.Schema.Modules.Count - 1
+                            Dim modV2 As TS_SOFTWARE.CellsJsonV2.CellModule = itV2.Schema.Modules(m)
+                            If modV2 Is Nothing Then Continue For
+                            If Not modV2.Enabled Then Continue For
+
+                            Dim ratio As Double = 1.0R
+                            If modV2.Split IsNot Nothing AndAlso modV2.Split.Ratio > 0 Then
+                                ratio = modV2.Split.Ratio
+                            End If
+
+                            Dim wModuloMm As Integer = wCellMm
+                            Dim hModuloMm As Integer = hCellMm
+                            If itV2.Schema.Modules.Count > 1 Then
+                                wModuloMm = CInt(Math.Round(wCellMm * ratio))
+                            End If
+                            If wModuloMm <= 0 Then wModuloMm = wCellMm
+
+                            '====================================================
+                            ' CASO A: modulo FISSO con vetro e fermavetro
+                            '====================================================
+                            If modV2.Role <> CInt(TS_SOFTWARE.CellsJsonV2.ModuleRoleV2.ANTA) Then
+                                If modV2.Fill IsNot Nothing AndAlso
+                                   modV2.Fill.Kind = CInt(TS_SOFTWARE.CellsJsonV2.FillKindV2.VETRO) AndAlso
+                                   modV2.Fill.VetroId > 0 AndAlso
+                                   modV2.Fill.FermavetroId > 0 Then
+
+                                    Dim fvId As Integer = modV2.Fill.FermavetroId
+                                    Dim offsetMm As Integer = GetOffsetVetroMm(modello.LeftProfiloId)
+                                    Dim wVetroMm As Integer = Math.Max(1, wModuloMm - 2 * offsetMm)
+                                    Dim hVetroMm As Integer = Math.Max(1, hModuloMm - 2 * offsetMm)
+                                    Dim taglio As Integer = 45
+
+                                    InsertFermavetro4Lati(cmdIns, cn, tr,
+                                        userId, elementoGuid, origineSafe, offerItemId, vistaSafe,
+                                        i, fvId, wVetroMm, hVetroMm, taglio,
+                                        modello.ColoreInternoId, modello.ColoreEsternoId,
+                                        PELLICOLA_SOLO_INTERNO)
+                                End If
+
+                            Else
+                                '====================================================
+                                ' CASO B: modulo ANTA - legge fermavetro da InnerCells
+                                '====================================================
+                                Dim fvIdAnta As Integer = 0
+
+                                If modV2.Profiles IsNot Nothing AndAlso
+                                   modV2.Profiles.Fermavetro IsNot Nothing AndAlso
+                                   modV2.Profiles.Fermavetro.ProfiloId > 0 Then
+                                    fvIdAnta = modV2.Profiles.Fermavetro.ProfiloId
+                                End If
+
+                                If fvIdAnta <= 0 AndAlso modV2.InnerCells IsNot Nothing Then
+                                    For Each ic In modV2.InnerCells
+                                        If ic IsNot Nothing AndAlso ic.Fill IsNot Nothing AndAlso
+                                           ic.Fill.FermavetroId > 0 Then
+                                            fvIdAnta = ic.Fill.FermavetroId
+                                            Exit For
+                                        End If
+                                    Next
+                                End If
+
+                                If fvIdAnta > 0 Then
+                                    Dim profiloAntaId As Integer = modello.AntaProfiloId
+                                    If modV2.Profiles IsNot Nothing AndAlso
+                                       modV2.Profiles.Anta IsNot Nothing AndAlso
+                                       modV2.Profiles.Anta.ProfiloId > 0 Then
+                                        profiloAntaId = modV2.Profiles.Anta.ProfiloId
+                                    End If
+
+                                    Dim spInt As Integer = 40
+                                    Dim sormontoI As Integer = 0
+                                    Dim rientroJ As Integer = 0
+                                    If profiloAntaId > 0 Then
+                                        Try
+                                            Dim repo As New ProfiliRepository(_connStr)
+                                            Dim mis = repo.GetMisure(profiloAntaId)
+                                            If mis IsNot Nothing Then
+                                                If mis.SpessoreInternoMM > 0 Then spInt = mis.SpessoreInternoMM
+                                                If mis.I > 0 Then sormontoI = mis.I
+                                                If mis.J > 0 Then rientroJ = mis.J
+                                            End If
+                                        Catch
+                                        End Try
+                                    End If
+
+                                    Dim telaioL As Boolean = (modello.LeftProfiloId > 0)
+                                    Dim telaioR As Boolean = (modello.RightProfiloId > 0)
+                                    Dim telaioT As Boolean = (modello.TopProfiloId > 0)
+                                    Dim telaioB As Boolean = (modello.BottomProfiloId > 0)
+                                    If itV2.Schema.Modules.Count = 2 Then
+                                        If m = 0 Then telaioR = False
+                                        If m = 1 Then telaioL = False
+                                    End If
+
+                                    Dim extL As Integer = If(telaioL, sormontoI, -rientroJ)
+                                    Dim extR As Integer = If(telaioR, sormontoI, -rientroJ)
+                                    Dim extT As Integer = If(telaioT, sormontoI, -rientroJ)
+                                    Dim extB As Integer = If(telaioB, sormontoI, -rientroJ)
+
+                                    Dim wAntaReale As Integer = Math.Max(1, wModuloMm + extL + extR)
+                                    Dim hAntaReale As Integer = Math.Max(1, hModuloMm + extT + extB)
+                                    Dim wInnerLight As Integer = Math.Max(1, wAntaReale - 2 * spInt)
+                                    Dim hInnerLight As Integer = Math.Max(1, hAntaReale - 2 * spInt)
+
+                                    InsertFermavetro4Lati(cmdIns, cn, tr,
+                                        userId, elementoGuid, origineSafe, offerItemId, vistaSafe,
+                                        i, fvIdAnta, wInnerLight, hInnerLight, taglio:=45,
+                                        modello.ColoreInternoId, modello.ColoreEsternoId,
+                                        PELLICOLA_SOLO_INTERNO)
+                                End If
+                            End If
+
+                        Next ' moduli
+                    Next ' celle
+
+                End Using ' cmdIns
+                tr.Commit()
+            End Using
+        End Using
+    End Sub
+
+    Private Sub InsertFermavetro4Lati(cmdIns As SQLiteCommand,
+                                      cn As SQLiteConnection,
+                                      tr As SQLiteTransaction,
+                                      userId As String,
+                                      elementoGuid As String,
+                                      origine As String,
+                                      offerItemId As Integer?,
+                                      vista As Integer,
+                                      cellIndex As Integer,
+                                      fermavetroId As Integer,
+                                      wVetroMm As Integer,
+                                      hVetroMm As Integer,
+                                      taglio As Integer,
+                                      coloreInternoId As Integer,
+                                      coloreEsternoId As Integer,
+                                      pellicolaLati As Integer)
+
+        If fermavetroId <= 0 Then Exit Sub
+
+        Dim codice As String =
+            BuildCodiceFermavetro_DB(
+                fermavetroId:=fermavetroId,
+                coloreInternoId:=coloreInternoId,
+                cn:=cn,
+                tr:=tr)
+
+        '====================================================
+        ' REGOLA PELLICOLA FERMAVETRO:
+        ' apertura verso interno → solo colore interno conta
+        ' passiamo coloreEsternoId=0 per ignorare esterno
+        '====================================================
+        Dim pelFermavetro As Integer = CalcPellicolaLati_DB(coloreInternoId, 0, cn, tr)
+
+        '====================================================
+        ' PREZZO €/ml basato sulla pellicola solo interno
+        '====================================================
+        Dim fornitoreId As Integer = 0
+        Dim prezzoMl As Double = GetPrezzoMLProfilo_DaProfiloTecnico(fermavetroId, pelFermavetro, fornitoreId, cn, tr)
+        prezzoMl = Math.Round(prezzoMl, 4, MidpointRounding.AwayFromZero)
+
+        ' Lato 0=Top (orizzontale), 1=Right (verticale), 2=Bottom (orizzontale), 3=Left (verticale)
+        InsertFermavetroRiga(cmdIns, userId, elementoGuid, origine, offerItemId, vista,
+            cellIndex, lato:=0, orientamento:=2, profiloId:=fermavetroId,
+            codice:=codice, lunghezzaMm:=wVetroMm, angolo1:=taglio, angolo2:=taglio,
+            ci:=coloreInternoId, ce:=0, pel:=pelFermavetro,
+            prezzoMl:=prezzoMl, fornitoreId:=fornitoreId, descSuffix:="TOP")
+
+        InsertFermavetroRiga(cmdIns, userId, elementoGuid, origine, offerItemId, vista,
+            cellIndex, lato:=1, orientamento:=1, profiloId:=fermavetroId,
+            codice:=codice, lunghezzaMm:=hVetroMm, angolo1:=taglio, angolo2:=taglio,
+            ci:=coloreInternoId, ce:=0, pel:=pelFermavetro,
+            prezzoMl:=prezzoMl, fornitoreId:=fornitoreId, descSuffix:="RIGHT")
+
+        InsertFermavetroRiga(cmdIns, userId, elementoGuid, origine, offerItemId, vista,
+            cellIndex, lato:=2, orientamento:=2, profiloId:=fermavetroId,
+            codice:=codice, lunghezzaMm:=wVetroMm, angolo1:=taglio, angolo2:=taglio,
+            ci:=coloreInternoId, ce:=0, pel:=pelFermavetro,
+            prezzoMl:=prezzoMl, fornitoreId:=fornitoreId, descSuffix:="BOTTOM")
+
+        InsertFermavetroRiga(cmdIns, userId, elementoGuid, origine, offerItemId, vista,
+            cellIndex, lato:=3, orientamento:=1, profiloId:=fermavetroId,
+            codice:=codice, lunghezzaMm:=hVetroMm, angolo1:=taglio, angolo2:=taglio,
+            ci:=coloreInternoId, ce:=0, pel:=pelFermavetro,
+            prezzoMl:=prezzoMl, fornitoreId:=fornitoreId, descSuffix:="LEFT")
+    End Sub
+
+    Private Sub InsertFermavetroRiga(cmdIns As SQLiteCommand,
+                                     userId As String,
+                                     elementoGuid As String,
+                                     origine As String,
+                                     offerItemId As Integer?,
+                                     vista As Integer,
+                                     cellIndex As Integer,
+                                     lato As Integer,
+                                     orientamento As Integer,
+                                     profiloId As Integer,
+                                     codice As String,
+                                     lunghezzaMm As Integer,
+                                     angolo1 As Integer,
+                                     angolo2 As Integer,
+                                     ci As Integer,
+                                     ce As Integer,
+                                     pel As Integer,
+                                     prezzoMl As Double,
+                                     fornitoreId As Integer,
+                                     descSuffix As String)
+
+        Dim lenSafe As Integer = Math.Max(1, lunghezzaMm)
+        Dim metri As Double = Math.Round(CDbl(lenSafe) / 1000.0R, 6, MidpointRounding.AwayFromZero)
+        Dim costoTot As Double = Math.Round(prezzoMl * metri, 2, MidpointRounding.AwayFromZero)
+
+        cmdIns.Parameters("@u").Value = userId
+        cmdIns.Parameters("@eg").Value = elementoGuid
+        cmdIns.Parameters("@cod").Value = If(codice, "")
+        cmdIns.Parameters("@or").Value = origine
+        If offerItemId.HasValue Then
+            cmdIns.Parameters("@oi").Value = offerItemId.Value
+        Else
+            cmdIns.Parameters("@oi").Value = DBNull.Value
+        End If
+        cmdIns.Parameters("@v").Value = vista
+        cmdIns.Parameters("@parte").Value = PARTE_FERMAVETRO
+        cmdIns.Parameters("@lato").Value = lato
+        cmdIns.Parameters("@ori").Value = orientamento
+        cmdIns.Parameters("@pid").Value = profiloId
+        cmdIns.Parameters("@des").Value = $"Fermavetro {descSuffix} (Cell={cellIndex})"
+        cmdIns.Parameters("@len").Value = lenSafe
+        cmdIns.Parameters("@a1").Value = angolo1
+        cmdIns.Parameters("@a2").Value = angolo2
+        cmdIns.Parameters("@ci").Value = Math.Max(0, ci)
+        cmdIns.Parameters("@ce").Value = 0
+        cmdIns.Parameters("@pel").Value = Math.Max(0, pel)
+        If fornitoreId > 0 Then
+            cmdIns.Parameters("@fid").Value = fornitoreId
+        Else
+            cmdIns.Parameters("@fid").Value = DBNull.Value
+        End If
+        cmdIns.Parameters("@pml").Value = prezzoMl
+        cmdIns.Parameters("@mt").Value = metri
+        cmdIns.Parameters("@ctot").Value = costoTot
+        cmdIns.Parameters("@cellIdx").Value = cellIndex
+        cmdIns.ExecuteNonQuery()
+    End Sub
+
+
+    '=========================================================
+    ' BuildCodiceFermavetro_DB
+    '
+    ' REGOLA:
+    ' - Se codice_tecnico è vuoto  → usa codice_commerciale direttamente (nessuna sostituzione)
+    ' - Se codice_tecnico presente → applica SOLO {PEL_RULE}:
+    '     PellicolaLati = 1 (solo interno) → regola "3" + cod4 interno
+    '     PellicolaLati = 3 (bicolore)     → niente (fermavetri non pellicola esterno per ora)
+    '   Tutti gli altri placeholder ({MARCA} {SERIE} {NUCLEO} {GUARN} {CODTEC} {PEL_EST} {PEL_INT})
+    '   vengono rimossi (sostituiti con "")
+    '=========================================================
+    Private Function BuildCodiceFermavetro_DB(fermavetroId As Integer,
+                                              coloreInternoId As Integer,
+                                              cn As SQLiteConnection,
+                                              tr As SQLiteTransaction) As String
+
+        If fermavetroId <= 0 Then Return ""
+        If cn Is Nothing Then Return ""
+
+        Dim codTec As String = GetCodiceTecnicoDaProfiloTecnico(fermavetroId, cn, tr)
+
+        If String.IsNullOrWhiteSpace(codTec) Then Return ""
+        Return codTec
+    End Function
+
 #End Region
 
 End Class

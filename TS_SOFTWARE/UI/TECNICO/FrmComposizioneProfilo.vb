@@ -198,6 +198,13 @@ Public Class FrmComposizioneProfilo
             ResetCombo(cmbG3)
             ResetCombo(cmbG4)
 
+            ' Popola cmbGuarnizione con voce vuota + NERA + GRIGIA
+            cmbGuarnizione.Items.Clear()
+            cmbGuarnizione.Items.Add(New VoceCombo(0, ""))
+            cmbGuarnizione.Items.Add(New VoceCombo(3, "NERA"))
+            cmbGuarnizione.Items.Add(New VoceCombo(4, "GRIGIA"))
+            cmbGuarnizione.SelectedIndex = 0
+
             ImpostaVisibilitaTipoTelaio(False)
             ImpostaVisibilitaZeta(False)
             SetMisureVisibili(a:=True, b:=True, c:=True, d:=True, d1:=True, e:=True, f:=False, g:=False)
@@ -230,6 +237,7 @@ Public Class FrmComposizioneProfilo
             AddHandler numA.Enter, AddressOf Numeric_Enter_SelectAll
             AddHandler numB.Enter, AddressOf Numeric_Enter_SelectAll
             AddHandler numC.Enter, AddressOf Numeric_Enter_SelectAll
+            AddHandler numC1.Enter, AddressOf Numeric_Enter_SelectAll
             AddHandler numD.Enter, AddressOf Numeric_Enter_SelectAll
             AddHandler numD1.Enter, AddressOf Numeric_Enter_SelectAll
             AddHandler numE.Enter, AddressOf Numeric_Enter_SelectAll
@@ -239,6 +247,7 @@ Public Class FrmComposizioneProfilo
             AddHandler numA.MouseDown, AddressOf Numeric_MouseDown_SelectAll
             AddHandler numB.MouseDown, AddressOf Numeric_MouseDown_SelectAll
             AddHandler numC.MouseDown, AddressOf Numeric_MouseDown_SelectAll
+            AddHandler numC1.MouseDown, AddressOf Numeric_MouseDown_SelectAll
             AddHandler numD.MouseDown, AddressOf Numeric_MouseDown_SelectAll
             AddHandler numD1.MouseDown, AddressOf Numeric_MouseDown_SelectAll
             AddHandler numE.MouseDown, AddressOf Numeric_MouseDown_SelectAll
@@ -268,6 +277,7 @@ Public Class FrmComposizioneProfilo
     A  REAL NOT NULL,
     B  REAL NOT NULL,
     C  REAL NOT NULL,
+    C1 REAL NOT NULL DEFAULT 0,
     D  REAL NOT NULL,
     D1 REAL NOT NULL,
     E  REAL NOT NULL,
@@ -292,7 +302,7 @@ Public Class FrmComposizioneProfilo
         '========================================================
         Dim haH As Boolean = False, haI As Boolean = False, haJ As Boolean = False
         Dim haK As Boolean = False, haL As Boolean = False, haM As Boolean = False
-        Dim haN As Boolean = False, haO As Boolean = False
+        Dim haN As Boolean = False, haO As Boolean = False, haC1 As Boolean = False
 
         Using cmdInfo As New SQLiteCommand("PRAGMA table_info(ProfiliTecnici_Misure);", cn)
             Using rd = cmdInfo.ExecuteReader()
@@ -307,6 +317,7 @@ Public Class FrmComposizioneProfilo
                     If nomeCol = "m" Then haM = True
                     If nomeCol = "n" Then haN = True
                     If nomeCol = "o" Then haO = True
+                    If nomeCol = "c1" Then haC1 = True
                 End While
             End Using
         End Using
@@ -358,6 +369,12 @@ Public Class FrmComposizioneProfilo
 
         If Not haO Then
             Using cmdAlter As New SQLiteCommand("ALTER TABLE ProfiliTecnici_Misure ADD COLUMN O REAL NOT NULL DEFAULT 0;", cn)
+                cmdAlter.ExecuteNonQuery()
+            End Using
+        End If
+
+        If Not haC1 Then
+            Using cmdAlter As New SQLiteCommand("ALTER TABLE ProfiliTecnici_Misure ADD COLUMN C1 REAL NOT NULL DEFAULT 0;", cn)
                 cmdAlter.ExecuteNonQuery()
             End Using
         End If
@@ -556,12 +573,23 @@ Public Class FrmComposizioneProfilo
             ResetCombo(cmbG3)
             ResetCombo(cmbG4)
 
+            ' Reset guarnizione -> voce vuota
+            If cmbGuarnizione IsNot Nothing Then
+                If cmbGuarnizione.Items.Count = 0 Then
+                    cmbGuarnizione.Items.Add(New VoceCombo(0, ""))
+                    cmbGuarnizione.Items.Add(New VoceCombo(3, "NERA"))
+                    cmbGuarnizione.Items.Add(New VoceCombo(4, "GRIGIA"))
+                End If
+                cmbGuarnizione.SelectedIndex = 0
+            End If
+
             '=====================================================
             ' RESET MISURE
             '=====================================================
             numA.Value = 0
             numB.Value = 0
             numC.Value = 0
+            numC1.Value = 0
 
             numD.Value = 0
             numD1.Value = 0
@@ -1242,6 +1270,7 @@ Handles dtLista.CellClick
 
         Dim isAnta As Boolean = testo.Contains("anta")
         Dim isTelaio As Boolean = testo.Contains("telaio")
+        Dim isMontanteTraverso As Boolean = testo.Contains("montante") OrElse testo.Contains("traverso")
 
         '---------------------------------------------
         ' Helper: set visibilità + abilitazione
@@ -1282,6 +1311,10 @@ Handles dtLista.CellClick
             SetVisEnable(lblI, numI, lblIDesc, True, True)
             SetVisEnable(lblJ, numJ, lblJDesc, True, True)
             SetVisEnable(lblL, numL, lblLDesc, True, True)
+            ' C1 visibile per ANTA
+            If lblC1 IsNot Nothing Then lblC1.Visible = True : lblC1.Enabled = True
+            If numC1 IsNot Nothing Then numC1.Visible = True : numC1.Enabled = True
+            If Guarnizione IsNot Nothing Then Guarnizione.Visible = True : Guarnizione.Enabled = True
             Exit Sub
         End If
 
@@ -1293,16 +1326,39 @@ Handles dtLista.CellClick
             SetVisEnable(lblI, numI, lblIDesc, False, False)
             SetVisEnable(lblJ, numJ, lblJDesc, False, False)
             SetVisEnable(lblL, numL, lblLDesc, False, False)
+            ' C1 visibile per TELAIO
+            If lblC1 IsNot Nothing Then lblC1.Visible = True : lblC1.Enabled = True
+            If numC1 IsNot Nothing Then numC1.Visible = True : numC1.Enabled = True
+            If Guarnizione IsNot Nothing Then Guarnizione.Visible = True : Guarnizione.Enabled = True
             Exit Sub
         End If
 
         '=====================================================
-        ' 3) ALTRI TIPI -> per sicurezza nascondo tutto
+        ' 3) MONTANTE / TRAVERSO -> C1 visibile
+        '=====================================================
+        If isMontanteTraverso Then
+            SetVisEnable(lblH, numH, lblHDesc, False, False)
+            SetVisEnable(lblI, numI, lblIDesc, False, False)
+            SetVisEnable(lblJ, numJ, lblJDesc, False, False)
+            SetVisEnable(lblL, numL, lblLDesc, False, False)
+            ' C1 visibile per MONTANTE/TRAVERSO
+            If lblC1 IsNot Nothing Then lblC1.Visible = True : lblC1.Enabled = True
+            If numC1 IsNot Nothing Then numC1.Visible = True : numC1.Enabled = True
+            If Guarnizione IsNot Nothing Then Guarnizione.Visible = True : Guarnizione.Enabled = True
+            Exit Sub
+        End If
+
+        '=====================================================
+        ' 4) ALTRI TIPI -> per sicurezza nascondo tutto
         '=====================================================
         SetVisEnable(lblH, numH, lblHDesc, False, False)
         SetVisEnable(lblI, numI, lblIDesc, False, False)
         SetVisEnable(lblJ, numJ, lblJDesc, False, False)
         SetVisEnable(lblL, numL, lblLDesc, False, False)
+        ' C1 nascosto per altri tipi
+        If lblC1 IsNot Nothing Then lblC1.Visible = False : lblC1.Enabled = False
+        If numC1 IsNot Nothing Then numC1.Visible = False : numC1.Enabled = False
+        If Guarnizione IsNot Nothing Then Guarnizione.Visible = False : Guarnizione.Enabled = False
 
     End Sub
 
@@ -1357,8 +1413,8 @@ Handles dtLista.CellClick
             Return $"SOGLIA_{materiale}.png"
         End If
 
-        If tipoG4.Contains("fermavetro") Then
-            Return $"FERMAVETRO_{materiale}.png"
+        If tipoG4.Contains("fermavetro") OrElse tipoG4.Contains("fermavetri") Then
+            Return $"FERMAVETRI_{materiale}.png"
         End If
 
         ' ✅ ACCOPPIATORE (al posto di allargatore)
@@ -1383,7 +1439,10 @@ Handles dtLista.CellClick
             Exit Sub
         End If
 
-        Dim tipo As String = cmbG4.Text.Trim().ToLower()
+        ' combina cmbG3 + cmbG4 per catturare tutti i casi (es. FERMAVETRI in G3 con CLASSIC-LINE in G4)
+        Dim tipoG3 As String = If(cmbG3 IsNot Nothing, cmbG3.Text.Trim().ToLower(), "")
+        Dim tipoG4 As String = If(cmbG4 IsNot Nothing, cmbG4.Text.Trim().ToLower(), "")
+        Dim tipo As String = (tipoG3 & " " & tipoG4).Trim()
         Dim materiale As String = GetMaterialeDaG1()
 
         '=====================================================
@@ -1402,96 +1461,127 @@ Handles dtLista.CellClick
         ' default: A..E + D1 attivi, F/G bloccati
         SetMisureAbilitate(a:=True, b:=True, c:=True, d:=True, d1:=True, e:=True, f:=False, g:=False)
 
+        ' M, N, O -> nascosti per ora per tutti i tipi
+        For Each ctrl As Control In New Control() {lblM, numM, lblMDesc, lblN, numN, lblNDesc, lblO, numO, lblODesc}
+            If ctrl IsNot Nothing Then ctrl.Visible = False
+        Next
+
         '=====================================================
-        ' 2) REGOLE SPECIALI
+        ' 2) REGOLE VISIBILITÀ PER TIPO PROFILO
         '=====================================================
 
-        ' ✅ SCAMBIO BATTUTA -> SOLO A ed E attivi
-        If tipo.Contains("scambio") OrElse tipo.Contains("battuta") Then
+        ' helper locale
+        Dim ShowHIJKL = Sub(h As Boolean, i As Boolean, j As Boolean, k As Boolean, l As Boolean)
+                            SetVisEnable(lblH, numH, lblHDesc, h, h)
+                            SetVisEnable(lblI, numI, lblIDesc, i, i)
+                            SetVisEnable(lblJ, numJ, lblJDesc, j, j)
+                            SetVisEnable(lblK, numK, lblKDesc, k, k)
+                            SetVisEnable(lblL, numL, lblLDesc, l, l)
+                        End Sub
 
-            SetMisureAbilitate(a:=True, b:=False, c:=False, d:=False, d1:=False, e:=True, f:=False, g:=False)
-
+        ' -----------------------------------------------
+        ' FERMAVETRO / FERMAVETRI  →  A, C
+        ' -----------------------------------------------
+        If tipo.Contains("fermavetro") OrElse tipo.Contains("fermavetri") Then
+            SetMisureVisibili(a:=True, b:=False, c:=True, d:=False, d1:=False, e:=False, f:=False, g:=False)
+            ShowHIJKL(False, False, False, False, False)
             ImpostaVisibilitaTipoTelaio(False)
             ImpostaVisibilitaZeta(False)
 
-            ' (G resta visibile ma disabilitato -> ok)
+            ' -----------------------------------------------
+            ' SCAMBIO BATTUTA  →  A, E
+            ' -----------------------------------------------
+        ElseIf tipo.Contains("scambio") OrElse tipo.Contains("battuta") Then
+            SetMisureVisibili(a:=True, b:=False, c:=False, d:=False, d1:=False, e:=True, f:=False, g:=False)
+            ShowHIJKL(False, False, False, False, False)
+            ImpostaVisibilitaTipoTelaio(False)
+            ImpostaVisibilitaZeta(False)
 
-            ' ✅ SOGLIA -> SOLO A, B, E attivi
+            ' -----------------------------------------------
+            ' SOGLIA  →  A, B, E
+            ' -----------------------------------------------
         ElseIf tipo.Contains("soglia") Then
-
-            SetMisureAbilitate(
-            a:=True,
-            b:=True,
-            c:=False,
-            d:=False,
-            d1:=False,
-            e:=True,
-            f:=False,
-            g:=False
-        )
-
+            SetMisureVisibili(a:=True, b:=True, c:=False, d:=False, d1:=False, e:=True, f:=False, g:=False)
+            ShowHIJKL(False, False, False, False, False)
             ImpostaVisibilitaTipoTelaio(False)
             ImpostaVisibilitaZeta(False)
 
-            ' (G resta visibile ma disabilitato -> ok)
+            ' -----------------------------------------------
+            ' ACCOPPIATORE  →  A, E
+            ' -----------------------------------------------
+        ElseIf tipo.Contains("accoppiatore") Then
+            SetMisureVisibili(a:=True, b:=False, c:=False, d:=False, d1:=False, e:=True, f:=False, g:=False)
+            ShowHIJKL(False, False, False, False, False)
+            ImpostaVisibilitaTipoTelaio(False)
+            ImpostaVisibilitaZeta(False)
 
+            ' -----------------------------------------------
+            ' ANTA  →  A, B, C, C1, D, E, G, H, I, J, K, L
+            ' -----------------------------------------------
+        ElseIf tipo.Contains("anta") Then
+            SetMisureVisibili(a:=True, b:=True, c:=True, d:=True, d1:=False, e:=True, f:=False, g:=True)
+            ShowHIJKL(True, True, True, True, True)
+            ImpostaVisibilitaTipoTelaio(False)
+            ImpostaVisibilitaZeta(False)
+
+            ' -----------------------------------------------
+            ' MONTANTE / TRAVERSO  →  A, B, C, D1, E
+            ' -----------------------------------------------
+        ElseIf tipo.Contains("montante") OrElse tipo.Contains("traverso") Then
+            SetMisureVisibili(a:=True, b:=True, c:=True, d:=False, d1:=True, e:=True, f:=False, g:=False)
+            ShowHIJKL(False, False, False, False, False)
+            ImpostaVisibilitaTipoTelaio(False)
+            ImpostaVisibilitaZeta(False)
+
+            ' -----------------------------------------------
+            ' TELAIO  →  L: A,B,C,C1,D,E,K  |  ZETA: A,B,C,C1,D1,E,F,G,K
+            ' -----------------------------------------------
         ElseIf tipo.Contains("telaio") Then
-
-            '=====================================================
-            ' 3) TELAIO: mostra combo tipo telaio + gestisce Zeta
-            '=====================================================
             ImpostaVisibilitaTipoTelaio(True)
 
             Dim varTelaio As String = If(cmbTipoTelaioMisure Is Nothing, "", cmbTipoTelaioMisure.Text.Trim().ToLower())
             Dim isZeta As Boolean = varTelaio.Contains("zeta")
 
             If isZeta Then
-                '-------------------------------------------
-                ' ZETA -> F e G attivi
-                '-------------------------------------------
                 ImpostaVisibilitaZeta(True)
-
-                SetMisureAbilitate(
-                a:=True, b:=True, c:=True, d:=True, d1:=True, e:=True,
-                f:=True, g:=True
-            )
-
-                If lblGDesc IsNot Nothing Then
-                    lblGDesc.Text = "G (A + F) - Totale con aletta Zeta"
-                End If
-
+                SetMisureVisibili(a:=True, b:=True, c:=True, d:=False, d1:=True, e:=True, f:=True, g:=True)
+                ShowHIJKL(False, False, False, True, False)
+                If lblGDesc IsNot Nothing Then lblGDesc.Text = "G (A + F) - Totale con aletta Zeta"
                 AggiornaGZeta()
-
             Else
-                '-------------------------------------------
-                ' L -> F bloccato, G attivo (G = A)
-                '-------------------------------------------
                 ImpostaVisibilitaZeta(False)
-
-                SetMisureAbilitate(
-                a:=True, b:=True, c:=True, d:=True, d1:=True, e:=True,
-                f:=False, g:=True
-            )
-
-                If lblGDesc IsNot Nothing Then
-                    lblGDesc.Text = "G (A) - Totale telaio L"
-                End If
-
-                If numG IsNot Nothing AndAlso numA IsNot Nothing Then
-                    numG.Value = numA.Value
-                End If
+                SetMisureVisibili(a:=True, b:=True, c:=True, d:=True, d1:=False, e:=True, f:=False, g:=True)
+                ShowHIJKL(False, False, False, True, False)
+                If lblGDesc IsNot Nothing Then lblGDesc.Text = "G (A) - Totale telaio L"
+                If numG IsNot Nothing AndAlso numA IsNot Nothing Then numG.Value = numA.Value
             End If
 
         Else
-            ' altri tipi = default
+            SetMisureVisibili(a:=True, b:=True, c:=True, d:=True, d1:=True, e:=True, f:=False, g:=False)
+            ShowHIJKL(False, False, False, False, False)
+            ImpostaVisibilitaTipoTelaio(False)
+            ImpostaVisibilitaZeta(False)
         End If
 
         '=====================================================
-        ' 3B) FORZA VISIBILITÀ DI NUOVO (ANTI-FUNZIONI CHE NASCONDONO)
+        ' Riallinea Enabled in base allo stato corrente
+        ' (la Visible è già impostata sopra; l'Enabled
+        '  dipende esclusivamente da ImpostaStatoForm)
         '=====================================================
-        If lblG IsNot Nothing Then lblG.Visible = True
-        If numG IsNot Nothing Then numG.Visible = True
-        If lblGDesc IsNot Nothing Then lblGDesc.Visible = True
+        Dim modeEnabled As Boolean = (_stato = StatoForm.Nuovo OrElse _stato = StatoForm.Modifica)
+        For Each ctrl As Control In New Control() {
+                numA, numB, numC, numC1, numD, numD1, numE, numF, numG,
+                numH, numI, numJ, numK, numL,
+                lblA, lblB, lblC, lblC1, lblD, lblD1, lblE, lblF, lblG,
+                lblH, lblI, lblJ, lblK, lblL}
+            If ctrl IsNot Nothing AndAlso ctrl.Visible Then
+                ctrl.Enabled = modeEnabled
+            End If
+        Next
+
+        '=====================================================
+        ' 3B) G visibilità (gestito nei rami sopra, non forzare)
+        '=====================================================
 
         '=====================================================
         ' 4) IMMAGINE (Materiale + Tipo)
@@ -1519,6 +1609,80 @@ Handles dtLista.CellClick
         If numD IsNot Nothing AndAlso numD.Enabled AndAlso numD1 IsNot Nothing AndAlso numD1.Enabled Then
             ApplicaDefaultD1()
         End If
+
+        '=====================================================
+        ' 6) Visibilità C1 (forza anche durante caricamento)
+        '=====================================================
+        Dim tipoC1 As String = (If(cmbG3 IsNot Nothing, cmbG3.Text.Trim().ToLower(), "") & " " &
+                                If(cmbG4 IsNot Nothing, cmbG4.Text.Trim().ToLower(), "")).Trim()
+        If String.IsNullOrWhiteSpace(tipoC1) AndAlso cmbG3 IsNot Nothing Then
+            tipoC1 = cmbG3.Text.Trim().ToLower()
+        End If
+        Dim showC1 As Boolean = tipoC1.Contains("telaio") OrElse
+                                tipoC1.Contains("anta") OrElse
+                                tipoC1.Contains("montante") OrElse
+                                tipoC1.Contains("traverso") OrElse
+                                tipoC1.Contains("fermavetro") OrElse
+                                tipoC1.Contains("fermavetri")
+        If lblC1 IsNot Nothing Then lblC1.Visible = showC1 : lblC1.Enabled = showC1 AndAlso modeEnabled
+        If numC1 IsNot Nothing Then numC1.Visible = showC1 : numC1.Enabled = showC1 AndAlso modeEnabled
+        If Guarnizione IsNot Nothing Then Guarnizione.Visible = showC1 : Guarnizione.Enabled = showC1 AndAlso modeEnabled
+
+        ' Riorganizza posizioni Y per eliminare spazi vuoti
+        RiorganizzaMisureVisibili()
+
+    End Sub
+
+    '=========================================================
+    ' RIORGANIZZA POSIZIONI Y DEI CAMPI MISURE VISIBILI
+    ' Elimina i "buchi" lasciati dai campi nascosti
+    '=========================================================
+    Private Sub RiorganizzaMisureVisibili()
+
+        ' X fissi dal designer
+        Const xLbl As Integer = 386
+        Const xNum As Integer = 408
+        Const xDesc As Integer = 534
+        Const startY As Integer = 50
+        Const rowStep As Integer = 28
+
+        ' Elenco ordinato di righe: (lbl, num, desc)
+        ' desc può essere Nothing per righe senza testo descrittivo
+        Dim righe As New List(Of Tuple(Of Label, NumericUpDown, Control)) From {
+            Tuple.Create(lblA, numA, CType(lblADesc, Control)),
+            Tuple.Create(lblB, numB, CType(lblBDesc, Control)),
+            Tuple.Create(lblC, numC, CType(lblCDesc, Control)),
+            Tuple.Create(lblC1, numC1, CType(Guarnizione, Control)),
+            Tuple.Create(lblD, numD, CType(lblDDesc, Control)),
+            Tuple.Create(lblD1, numD1, CType(lblD1Desc, Control)),
+            Tuple.Create(lblE, numE, CType(lblEDesc, Control)),
+            Tuple.Create(lblF, numF, CType(lblFDesc, Control)),
+            Tuple.Create(lblG, numG, CType(lblGDesc, Control)),
+            Tuple.Create(lblH, numH, CType(lblHDesc, Control)),
+            Tuple.Create(lblI, numI, CType(lblIDesc, Control)),
+            Tuple.Create(lblJ, numJ, CType(lblJDesc, Control)),
+            Tuple.Create(lblK, numK, CType(lblKDesc, Control)),
+            Tuple.Create(lblL, numL, CType(lblLDesc, Control))
+        }
+
+        Dim currentY As Integer = startY
+
+        For Each riga In righe
+            Dim lbl As Label = riga.Item1
+            Dim num As NumericUpDown = riga.Item2
+            Dim desc As Control = riga.Item3
+
+            ' salta righe dove il num non esiste
+            If num Is Nothing Then Continue For
+
+            If num.Visible Then
+                ' riposiziona
+                If lbl IsNot Nothing Then lbl.Location = New Point(xLbl, currentY)
+                num.Location = New Point(xNum, currentY - 2)
+                If desc IsNot Nothing Then desc.Location = New Point(xDesc, currentY)
+                currentY += rowStep
+            End If
+        Next
 
     End Sub
 
@@ -1561,8 +1725,15 @@ Handles dtLista.CellClick
     '=========================================================
     ' VISIBILITA MISURE
     '=========================================================
-    Private Sub SetMisureVisibili(a As Boolean, b As Boolean, c As Boolean, d As Boolean, d1 As Boolean, e As Boolean, f As Boolean, g As Boolean)
 
+    ''' <summary>Imposta visibilità e abilitazione di un gruppo label+numeric+desc</summary>
+    Private Sub SetVisEnable(lbl As Label, num As NumericUpDown, desc As Label, vis As Boolean, ena As Boolean)
+        If lbl IsNot Nothing Then lbl.Visible = vis : lbl.Enabled = ena
+        If num IsNot Nothing Then num.Visible = vis : num.Enabled = ena
+        If desc IsNot Nothing Then desc.Visible = vis : desc.Enabled = ena
+    End Sub
+
+    Private Sub SetMisureVisibili(a As Boolean, b As Boolean, c As Boolean, d As Boolean, d1 As Boolean, e As Boolean, f As Boolean, g As Boolean)
         ' A
         If lblA IsNot Nothing Then lblA.Visible = a
         If numA IsNot Nothing Then numA.Visible = a
@@ -1586,6 +1757,7 @@ Handles dtLista.CellClick
         ' D1
         If lblD1 IsNot Nothing Then lblD1.Visible = d1
         If numD1 IsNot Nothing Then numD1.Visible = d1
+        If lblD1Desc IsNot Nothing Then lblD1Desc.Visible = d1
 
         ' E
         If lblE IsNot Nothing Then lblE.Visible = e
@@ -1736,6 +1908,15 @@ Handles dtLista.CellClick
             certPath = _certificatoPath.Trim()
         End If
 
+        ' Guarnizione
+        Dim guarId As Object = DBNull.Value
+        If cmbGuarnizione IsNot Nothing AndAlso cmbGuarnizione.SelectedIndex >= 0 Then
+            Dim voceG = TryCast(cmbGuarnizione.SelectedItem, VoceCombo)
+            If voceG IsNot Nothing AndAlso voceG.Id > 0 Then
+                guarId = voceG.Id
+            End If
+        End If
+
         '--------------------------------------------------------
         ' 3) DB (profilo + misure nella stessa transazione)
         '--------------------------------------------------------
@@ -1765,9 +1946,9 @@ Handles dtLista.CellClick
                         '========================
                         Dim sqlIns As String =
 "INSERT INTO ProfiliTecnici
- (codice, codice_manual, descrizione, g1_id, g2_id, g3_id, g4_id, attivo, trasmittanza, certificato_path, riceve_prof_accopiatore, accopia)
+ (codice, codice_manual, descrizione, g1_id, g2_id, g3_id, g4_id, attivo, trasmittanza, certificato_path, riceve_prof_accopiatore, accopia, guarnizione_id)
  VALUES
- (@cod,  @cm,          @des,        @g1,  @g2,  @g3,  @g4,  @att,  @tr,          @cp,             @rp,                    @accopia);
+ (@cod,  @cm,          @des,        @g1,  @g2,  @g3,  @g4,  @att,  @tr,          @cp,             @rp,                    @accopia, @guar);
  SELECT last_insert_rowid();"
 
                         Using cmd As New SQLiteCommand(sqlIns, cn, tr)
@@ -1787,6 +1968,7 @@ Handles dtLista.CellClick
 
                             ' ✅ parametro nuovo
                             cmd.Parameters.AddWithValue("@accopia", accopia)
+                            cmd.Parameters.AddWithValue("@guar", guarId)
 
                             Dim obj = cmd.ExecuteScalar()
                             Dim idNew As Integer = 0
@@ -1811,7 +1993,8 @@ Handles dtLista.CellClick
     trasmittanza=@tr,
     certificato_path=@cp,
     riceve_prof_accopiatore=@rp,
-    accopia=@accopia
+    accopia=@accopia,
+    guarnizione_id=@guar
 WHERE id=@id;"
 
                         Using cmd As New SQLiteCommand(sqlUp, cn, tr)
@@ -1831,6 +2014,7 @@ WHERE id=@id;"
 
                             ' ✅ parametro nuovo
                             cmd.Parameters.AddWithValue("@accopia", accopia)
+                            cmd.Parameters.AddWithValue("@guar", guarId)
 
                             cmd.Parameters.AddWithValue("@id", _profiloId)
                             cmd.ExecuteNonQuery()
@@ -2009,12 +2193,12 @@ WHERE id=@id;"
 (codice, codice_manual, descrizione,
  g1_id, g2_id, g3_id, g4_id,
  attivo, trasmittanza, certificato_path,
- riceve_prof_accopiatore)
+ riceve_prof_accopiatore, guarnizione_id)
 VALUES
 (@cod, @manual, @des,
  @g1, @g2, @g3, @g4,
  @attivo, @trasm, @cert,
- @riceve);
+ @riceve, @guar);
 SELECT last_insert_rowid();"
 
         Using cmd As New SQLiteCommand(sql, cn, tr)
@@ -2070,7 +2254,21 @@ SELECT last_insert_rowid();"
             If(chkRiceveProfAccopiatore.Checked, 1, 0))
 
             '------------------------------------------------------------
-            ' Restituisce l’ID appena inserito
+            ' Guarnizione
+            '------------------------------------------------------------
+            Dim guarIdIns As Object = DBNull.Value
+            If cmbGuarnizione IsNot Nothing AndAlso cmbGuarnizione.SelectedIndex >= 0 Then
+                Dim voceGIns = TryCast(cmbGuarnizione.SelectedItem, VoceCombo)
+                If voceGIns IsNot Nothing AndAlso voceGIns.Id > 0 Then
+                    guarIdIns = voceGIns.Id
+                ElseIf Integer.TryParse(cmbGuarnizione.SelectedValue?.ToString(), Nothing) Then
+                    guarIdIns = CInt(cmbGuarnizione.SelectedValue)
+                End If
+            End If
+            cmd.Parameters.AddWithValue("@guar", guarIdIns)
+
+            '------------------------------------------------------------
+            ' Restituisce l'ID appena inserito
             '------------------------------------------------------------
             Return Convert.ToInt32(cmd.ExecuteScalar())
 
@@ -2094,7 +2292,8 @@ SELECT last_insert_rowid();"
  g4_id=@g4,
  attivo=@attivo,
  trasmittanza=@trasm,
- certificato_path=@cert
+ certificato_path=@cert,
+ guarnizione_id=@guar
 WHERE id=@id;"
 
         Using cmd As New SQLiteCommand(sql, cn, tr)
@@ -2124,6 +2323,18 @@ WHERE id=@id;"
                CType(DBNull.Value, Object),
                _certificatoPath))
 
+            ' ✅ Guarnizione
+            Dim guarId As Object = DBNull.Value
+            If cmbGuarnizione IsNot Nothing AndAlso cmbGuarnizione.SelectedIndex >= 0 Then
+                Dim voceG = TryCast(cmbGuarnizione.SelectedItem, VoceCombo)
+                If voceG IsNot Nothing AndAlso voceG.Id > 0 Then
+                    guarId = voceG.Id
+                ElseIf Integer.TryParse(cmbGuarnizione.SelectedValue?.ToString(), Nothing) Then
+                    guarId = CInt(cmbGuarnizione.SelectedValue)
+                End If
+            End If
+            cmd.Parameters.AddWithValue("@guar", guarId)
+
             cmd.Parameters.AddWithValue("@id", id)
 
             cmd.ExecuteNonQuery()
@@ -2148,6 +2359,7 @@ WHERE id=@id;"
         Dim vA As Double = CDbl(numA.Value)
         Dim vB As Double = CDbl(numB.Value)
         Dim vC As Double = CDbl(numC.Value)
+        Dim vC1 As Double = CDbl(numC1.Value)
         Dim vD As Double = CDbl(numD.Value)
         Dim vD1 As Double = CDbl(numD1.Value)
         Dim vE As Double = CDbl(numE.Value)
@@ -2175,14 +2387,15 @@ WHERE id=@id;"
         '------------------------------------------------------------
         Dim sql As String =
 "INSERT INTO ProfiliTecnici_Misure 
-(profilo_id, variante_telaio, A, B, C, D, D1, E, F, G, H, I, J, K, L, M, N, O)
+(profilo_id, variante_telaio, A, B, C, C1, D, D1, E, F, G, H, I, J, K, L, M, N, O)
 VALUES 
-(@id, @var, @A, @B, @C, @D, @D1, @E, @F, @G, @H, @I, @J, @K, @L, @M, @N, @O)
+(@id, @var, @A, @B, @C, @C1, @D, @D1, @E, @F, @G, @H, @I, @J, @K, @L, @M, @N, @O)
 ON CONFLICT(profilo_id) DO UPDATE SET
  variante_telaio = excluded.variante_telaio,
  A = excluded.A,
  B = excluded.B,
  C = excluded.C,
+ C1 = excluded.C1,
  D = excluded.D,
  D1 = excluded.D1,
  E = excluded.E,
@@ -2208,6 +2421,7 @@ ON CONFLICT(profilo_id) DO UPDATE SET
             cmd.Parameters.AddWithValue("@A", vA)
             cmd.Parameters.AddWithValue("@B", vB)
             cmd.Parameters.AddWithValue("@C", vC)
+            cmd.Parameters.AddWithValue("@C1", vC1)
             cmd.Parameters.AddWithValue("@D", vD)
             cmd.Parameters.AddWithValue("@D1", vD1)
             cmd.Parameters.AddWithValue("@E", vE)
@@ -2247,7 +2461,8 @@ ON CONFLICT(profilo_id) DO UPDATE SET
 "IFNULL(trasmittanza,'') AS trasmittanza, " &
 "IFNULL(certificato_path,'') AS certificato_path, " &
 "IFNULL(riceve_prof_accopiatore,0) AS riceve_prof_accopiatore, " &
-"IFNULL(accopia,0) AS accopia " &
+"IFNULL(accopia,0) AS accopia, " &
+"IFNULL(guarnizione_id, -1) AS guarnizione_id " &
 "FROM ProfiliTecnici WHERE id=@id;"
 
                 Dim g1Id As Integer = 0, g2Id As Integer = 0, g3Id As Integer = 0, g4Id As Integer = 0
@@ -2293,6 +2508,26 @@ ON CONFLICT(profilo_id) DO UPDATE SET
                             txtTrasmittanza.Text = rd("trasmittanza").ToString()
                         End If
 
+                        ' ✅ Guarnizione
+                        If cmbGuarnizione IsNot Nothing Then
+                            Dim gId As Integer = Convert.ToInt32(rd("guarnizione_id"))
+                            If gId > 0 Then
+                                For Each item As Object In cmbGuarnizione.Items
+                                    Dim voce = TryCast(item, VoceCombo)
+                                    If voce IsNot Nothing AndAlso voce.Id = gId Then
+                                        cmbGuarnizione.SelectedItem = item
+                                        Exit For
+                                    End If
+                                Next
+                                ' fallback: cerca per stringa se VoceCombo non usato
+                                If cmbGuarnizione.SelectedIndex = -1 Then
+                                    cmbGuarnizione.SelectedValue = gId
+                                End If
+                            Else
+                                cmbGuarnizione.SelectedIndex = 0
+                            End If
+                        End If
+
                         ' ✅ Certificato (path + nome file)
                         _certificatoPath = rd("certificato_path").ToString()
 
@@ -2333,7 +2568,7 @@ ON CONFLICT(profilo_id) DO UPDATE SET
                 '=====================================================
                 Dim sqlM As String =
 "SELECT IFNULL(variante_telaio,'') AS variante_telaio, " &
-"IFNULL(A,0) AS A, IFNULL(B,0) AS B, IFNULL(C,0) AS C, " &
+"IFNULL(A,0) AS A, IFNULL(B,0) AS B, IFNULL(C,0) AS C, IFNULL(C1,0) AS C1, " &
 "IFNULL(D,0) AS D, IFNULL(D1,0) AS D1, IFNULL(E,0) AS E, " &
 "IFNULL(F,0) AS F, IFNULL(G,0) AS G, " &
 "IFNULL(H,0) AS H, IFNULL(I,0) AS I, IFNULL(J,0) AS J, " &
@@ -2350,6 +2585,7 @@ ON CONFLICT(profilo_id) DO UPDATE SET
                             numA.Value = CDec(Convert.ToDouble(rd("A")))
                             numB.Value = CDec(Convert.ToDouble(rd("B")))
                             numC.Value = CDec(Convert.ToDouble(rd("C")))
+                            numC1.Value = CDec(Convert.ToDouble(rd("C1")))
                             numD.Value = CDec(Convert.ToDouble(rd("D")))
                             numD1.Value = CDec(Convert.ToDouble(rd("D1")))
                             numE.Value = CDec(Convert.ToDouble(rd("E")))
@@ -2377,7 +2613,7 @@ ON CONFLICT(profilo_id) DO UPDATE SET
 
                         Else
                             ' Nessuna misura trovata
-                            numA.Value = 0 : numB.Value = 0 : numC.Value = 0
+                            numA.Value = 0 : numB.Value = 0 : numC.Value = 0 : numC1.Value = 0
                             numD.Value = 0 : numD1.Value = 0
                             numE.Value = 0 : numF.Value = 0 : numG.Value = 0
 
@@ -2490,6 +2726,13 @@ CREATE TABLE IF NOT EXISTS ProfiliTecnici_Misure (
         If Not ColonnaEsiste(cn, "ProfiliTecnici", "accopia") Then
             Using cmd As New SQLiteCommand(
             "ALTER TABLE ProfiliTecnici ADD COLUMN accopia INTEGER NOT NULL DEFAULT 0;", cn)
+                cmd.ExecuteNonQuery()
+            End Using
+        End If
+
+        If Not ColonnaEsiste(cn, "ProfiliTecnici", "guarnizione_id") Then
+            Using cmd As New SQLiteCommand(
+            "ALTER TABLE ProfiliTecnici ADD COLUMN guarnizione_id INTEGER NULL DEFAULT NULL;", cn)
                 cmd.ExecuteNonQuery()
             End Using
         End If

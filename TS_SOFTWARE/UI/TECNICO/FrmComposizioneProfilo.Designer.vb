@@ -163,6 +163,11 @@ Partial Class FrmComposizioneProfilo
         Me.btnAddLav = New System.Windows.Forms.PictureBox()
         Me.btnCercaLav = New System.Windows.Forms.PictureBox()
         Me.txtLavAdd = New System.Windows.Forms.TextBox()
+        Me.Guarnizione = New System.Windows.Forms.Label()
+        Me.numC1 = New System.Windows.Forms.NumericUpDown()
+        Me.lblC1 = New System.Windows.Forms.Label()
+        Me.cmbGuarnizione = New System.Windows.Forms.ComboBox()
+        Me.Label3 = New System.Windows.Forms.Label()
         Me.tsMP.SuspendLayout()
         Me.GroupBox1.SuspendLayout()
         CType(Me.dtLista, System.ComponentModel.ISupportInitialize).BeginInit()
@@ -214,6 +219,7 @@ Partial Class FrmComposizioneProfilo
         CType(Me.PictureBox2, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.btnAddLav, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.btnCercaLav, System.ComponentModel.ISupportInitialize).BeginInit()
+        CType(Me.numC1, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.SuspendLayout()
         '
         'tsMP
@@ -222,7 +228,7 @@ Partial Class FrmComposizioneProfilo
         Me.tsMP.Items.AddRange(New System.Windows.Forms.ToolStripItem() {Me.tsbNuovo, Me.ToolStripSeparator1, Me.tsbSalva, Me.ToolStripSeparator2, Me.btnElimina, Me.ToolStripSeparator3, Me.btnModifica, Me.ToolStripSeparator4, Me.btnEsci, Me.ToolStripSeparator5, Me.tsbRicerca})
         Me.tsMP.Location = New System.Drawing.Point(0, 0)
         Me.tsMP.Name = "tsMP"
-        Me.tsMP.Size = New System.Drawing.Size(1924, 31)
+        Me.tsMP.Size = New System.Drawing.Size(1924, 27)
         Me.tsMP.TabIndex = 2
         Me.tsMP.Text = "ToolStrip1"
         '
@@ -232,7 +238,7 @@ Partial Class FrmComposizioneProfilo
         Me.tsbNuovo.Image = CType(resources.GetObject("tsbNuovo.Image"), System.Drawing.Image)
         Me.tsbNuovo.ImageTransparentColor = System.Drawing.Color.Magenta
         Me.tsbNuovo.Name = "tsbNuovo"
-        Me.tsbNuovo.Size = New System.Drawing.Size(29, 28)
+        Me.tsbNuovo.Size = New System.Drawing.Size(29, 24)
         Me.tsbNuovo.Text = "Nuovo"
         '
         'ToolStripSeparator1
@@ -323,8 +329,7 @@ Partial Class FrmComposizioneProfilo
         Me.dtLista.AllowUserToDeleteRows = False
         Me.dtLista.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill
         Me.dtLista.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize
-        Me.dtLista.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.dtLista.Location = New System.Drawing.Point(3, 18)
+        Me.dtLista.Location = New System.Drawing.Point(3, 55)
         Me.dtLista.MultiSelect = False
         Me.dtLista.Name = "dtLista"
         Me.dtLista.ReadOnly = True
@@ -332,7 +337,7 @@ Partial Class FrmComposizioneProfilo
         Me.dtLista.RowHeadersWidth = 51
         Me.dtLista.RowTemplate.Height = 24
         Me.dtLista.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect
-        Me.dtLista.Size = New System.Drawing.Size(688, 1001)
+        Me.dtLista.Size = New System.Drawing.Size(688, 964)
         Me.dtLista.TabIndex = 2
         '
         'txtCerca
@@ -352,11 +357,11 @@ Partial Class FrmComposizioneProfilo
         Me.TableLayoutPanel1.Controls.Add(Me.GroupBox1, 0, 0)
         Me.TableLayoutPanel1.Controls.Add(Me.GroupBox2, 1, 0)
         Me.TableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.TableLayoutPanel1.Location = New System.Drawing.Point(0, 31)
+        Me.TableLayoutPanel1.Location = New System.Drawing.Point(0, 27)
         Me.TableLayoutPanel1.Name = "TableLayoutPanel1"
         Me.TableLayoutPanel1.RowCount = 1
         Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle())
-        Me.TableLayoutPanel1.Size = New System.Drawing.Size(1924, 1024)
+        Me.TableLayoutPanel1.Size = New System.Drawing.Size(1924, 1028)
         Me.TableLayoutPanel1.TabIndex = 5
         '
         'GroupBox2
@@ -437,6 +442,8 @@ Partial Class FrmComposizioneProfilo
         '
         'pDatiBaseTop
         '
+        Me.pDatiBaseTop.Controls.Add(Me.cmbGuarnizione)
+        Me.pDatiBaseTop.Controls.Add(Me.Label3)
         Me.pDatiBaseTop.Controls.Add(Me.picDxf)
         Me.pDatiBaseTop.Controls.Add(Me.picProfilo)
         Me.pDatiBaseTop.Controls.Add(Me.Label2)
@@ -664,6 +671,9 @@ Partial Class FrmComposizioneProfilo
         '
         'tpMisureTecniche
         '
+        Me.tpMisureTecniche.Controls.Add(Me.Guarnizione)
+        Me.tpMisureTecniche.Controls.Add(Me.numC1)
+        Me.tpMisureTecniche.Controls.Add(Me.lblC1)
         Me.tpMisureTecniche.Controls.Add(Me.lblODesc)
         Me.tpMisureTecniche.Controls.Add(Me.numO)
         Me.tpMisureTecniche.Controls.Add(Me.lblO)
@@ -807,7 +817,7 @@ Partial Class FrmComposizioneProfilo
         'lblLDesc
         '
         Me.lblLDesc.AutoSize = True
-        Me.lblLDesc.Location = New System.Drawing.Point(536, 386)
+        Me.lblLDesc.Location = New System.Drawing.Point(536, 414)
         Me.lblLDesc.Name = "lblLDesc"
         Me.lblLDesc.Size = New System.Drawing.Size(115, 16)
         Me.lblLDesc.TabIndex = 68
@@ -816,7 +826,7 @@ Partial Class FrmComposizioneProfilo
         '
         'numL
         '
-        Me.numL.Location = New System.Drawing.Point(410, 384)
+        Me.numL.Location = New System.Drawing.Point(410, 412)
         Me.numL.Name = "numL"
         Me.numL.Size = New System.Drawing.Size(120, 22)
         Me.numL.TabIndex = 67
@@ -824,7 +834,7 @@ Partial Class FrmComposizioneProfilo
         'lblL
         '
         Me.lblL.AutoSize = True
-        Me.lblL.Location = New System.Drawing.Point(388, 386)
+        Me.lblL.Location = New System.Drawing.Point(388, 414)
         Me.lblL.Name = "lblL"
         Me.lblL.Size = New System.Drawing.Size(14, 16)
         Me.lblL.TabIndex = 66
@@ -834,7 +844,7 @@ Partial Class FrmComposizioneProfilo
         'lblKDesc
         '
         Me.lblKDesc.AutoSize = True
-        Me.lblKDesc.Location = New System.Drawing.Point(536, 358)
+        Me.lblKDesc.Location = New System.Drawing.Point(536, 386)
         Me.lblKDesc.Name = "lblKDesc"
         Me.lblKDesc.Size = New System.Drawing.Size(120, 16)
         Me.lblKDesc.TabIndex = 65
@@ -843,7 +853,7 @@ Partial Class FrmComposizioneProfilo
         '
         'numK
         '
-        Me.numK.Location = New System.Drawing.Point(410, 356)
+        Me.numK.Location = New System.Drawing.Point(410, 384)
         Me.numK.Name = "numK"
         Me.numK.Size = New System.Drawing.Size(120, 22)
         Me.numK.TabIndex = 64
@@ -851,7 +861,7 @@ Partial Class FrmComposizioneProfilo
         'lblK
         '
         Me.lblK.AutoSize = True
-        Me.lblK.Location = New System.Drawing.Point(388, 358)
+        Me.lblK.Location = New System.Drawing.Point(388, 386)
         Me.lblK.Name = "lblK"
         Me.lblK.Size = New System.Drawing.Size(15, 16)
         Me.lblK.TabIndex = 63
@@ -861,7 +871,7 @@ Partial Class FrmComposizioneProfilo
         'lblJDesc
         '
         Me.lblJDesc.AutoSize = True
-        Me.lblJDesc.Location = New System.Drawing.Point(536, 330)
+        Me.lblJDesc.Location = New System.Drawing.Point(536, 358)
         Me.lblJDesc.Name = "lblJDesc"
         Me.lblJDesc.Size = New System.Drawing.Size(115, 16)
         Me.lblJDesc.TabIndex = 62
@@ -870,7 +880,7 @@ Partial Class FrmComposizioneProfilo
         '
         'numJ
         '
-        Me.numJ.Location = New System.Drawing.Point(410, 328)
+        Me.numJ.Location = New System.Drawing.Point(410, 356)
         Me.numJ.Name = "numJ"
         Me.numJ.Size = New System.Drawing.Size(120, 22)
         Me.numJ.TabIndex = 61
@@ -878,7 +888,7 @@ Partial Class FrmComposizioneProfilo
         'lblJ
         '
         Me.lblJ.AutoSize = True
-        Me.lblJ.Location = New System.Drawing.Point(388, 330)
+        Me.lblJ.Location = New System.Drawing.Point(388, 358)
         Me.lblJ.Name = "lblJ"
         Me.lblJ.Size = New System.Drawing.Size(14, 16)
         Me.lblJ.TabIndex = 60
@@ -888,7 +898,7 @@ Partial Class FrmComposizioneProfilo
         'lblIDesc
         '
         Me.lblIDesc.AutoSize = True
-        Me.lblIDesc.Location = New System.Drawing.Point(535, 302)
+        Me.lblIDesc.Location = New System.Drawing.Point(535, 330)
         Me.lblIDesc.Name = "lblIDesc"
         Me.lblIDesc.Size = New System.Drawing.Size(128, 16)
         Me.lblIDesc.TabIndex = 59
@@ -897,7 +907,7 @@ Partial Class FrmComposizioneProfilo
         '
         'numI
         '
-        Me.numI.Location = New System.Drawing.Point(409, 300)
+        Me.numI.Location = New System.Drawing.Point(409, 328)
         Me.numI.Name = "numI"
         Me.numI.Size = New System.Drawing.Size(120, 22)
         Me.numI.TabIndex = 58
@@ -905,7 +915,7 @@ Partial Class FrmComposizioneProfilo
         'lblI
         '
         Me.lblI.AutoSize = True
-        Me.lblI.Location = New System.Drawing.Point(387, 302)
+        Me.lblI.Location = New System.Drawing.Point(387, 330)
         Me.lblI.Name = "lblI"
         Me.lblI.Size = New System.Drawing.Size(10, 16)
         Me.lblI.TabIndex = 57
@@ -915,7 +925,7 @@ Partial Class FrmComposizioneProfilo
         'lblHDesc
         '
         Me.lblHDesc.AutoSize = True
-        Me.lblHDesc.Location = New System.Drawing.Point(535, 274)
+        Me.lblHDesc.Location = New System.Drawing.Point(535, 302)
         Me.lblHDesc.Name = "lblHDesc"
         Me.lblHDesc.Size = New System.Drawing.Size(144, 16)
         Me.lblHDesc.TabIndex = 56
@@ -924,7 +934,7 @@ Partial Class FrmComposizioneProfilo
         '
         'numH
         '
-        Me.numH.Location = New System.Drawing.Point(409, 272)
+        Me.numH.Location = New System.Drawing.Point(409, 300)
         Me.numH.Name = "numH"
         Me.numH.Size = New System.Drawing.Size(120, 22)
         Me.numH.TabIndex = 55
@@ -932,7 +942,7 @@ Partial Class FrmComposizioneProfilo
         'lblH
         '
         Me.lblH.AutoSize = True
-        Me.lblH.Location = New System.Drawing.Point(387, 274)
+        Me.lblH.Location = New System.Drawing.Point(387, 302)
         Me.lblH.Name = "lblH"
         Me.lblH.Size = New System.Drawing.Size(17, 16)
         Me.lblH.TabIndex = 54
@@ -942,7 +952,7 @@ Partial Class FrmComposizioneProfilo
         'lblD1Desc
         '
         Me.lblD1Desc.AutoSize = True
-        Me.lblD1Desc.Location = New System.Drawing.Point(535, 162)
+        Me.lblD1Desc.Location = New System.Drawing.Point(535, 190)
         Me.lblD1Desc.Name = "lblD1Desc"
         Me.lblD1Desc.Size = New System.Drawing.Size(75, 16)
         Me.lblD1Desc.TabIndex = 53
@@ -951,7 +961,7 @@ Partial Class FrmComposizioneProfilo
         '
         'numD1
         '
-        Me.numD1.Location = New System.Drawing.Point(409, 160)
+        Me.numD1.Location = New System.Drawing.Point(409, 188)
         Me.numD1.Name = "numD1"
         Me.numD1.Size = New System.Drawing.Size(120, 22)
         Me.numD1.TabIndex = 52
@@ -959,7 +969,7 @@ Partial Class FrmComposizioneProfilo
         'lblD1
         '
         Me.lblD1.AutoSize = True
-        Me.lblD1.Location = New System.Drawing.Point(379, 162)
+        Me.lblD1.Location = New System.Drawing.Point(379, 190)
         Me.lblD1.Name = "lblD1"
         Me.lblD1.Size = New System.Drawing.Size(24, 16)
         Me.lblD1.TabIndex = 51
@@ -987,7 +997,7 @@ Partial Class FrmComposizioneProfilo
         'lblGDesc
         '
         Me.lblGDesc.AutoSize = True
-        Me.lblGDesc.Location = New System.Drawing.Point(534, 246)
+        Me.lblGDesc.Location = New System.Drawing.Point(534, 274)
         Me.lblGDesc.Name = "lblGDesc"
         Me.lblGDesc.Size = New System.Drawing.Size(99, 16)
         Me.lblGDesc.TabIndex = 48
@@ -997,7 +1007,7 @@ Partial Class FrmComposizioneProfilo
         'lblFDesc
         '
         Me.lblFDesc.AutoSize = True
-        Me.lblFDesc.Location = New System.Drawing.Point(534, 218)
+        Me.lblFDesc.Location = New System.Drawing.Point(534, 246)
         Me.lblFDesc.Name = "lblFDesc"
         Me.lblFDesc.Size = New System.Drawing.Size(90, 16)
         Me.lblFDesc.TabIndex = 47
@@ -1007,7 +1017,7 @@ Partial Class FrmComposizioneProfilo
         'lblEDesc
         '
         Me.lblEDesc.AutoSize = True
-        Me.lblEDesc.Location = New System.Drawing.Point(534, 190)
+        Me.lblEDesc.Location = New System.Drawing.Point(534, 218)
         Me.lblEDesc.Name = "lblEDesc"
         Me.lblEDesc.Size = New System.Drawing.Size(69, 16)
         Me.lblEDesc.TabIndex = 46
@@ -1017,7 +1027,7 @@ Partial Class FrmComposizioneProfilo
         'lblDDesc
         '
         Me.lblDDesc.AutoSize = True
-        Me.lblDDesc.Location = New System.Drawing.Point(534, 134)
+        Me.lblDDesc.Location = New System.Drawing.Point(534, 162)
         Me.lblDDesc.Name = "lblDDesc"
         Me.lblDDesc.Size = New System.Drawing.Size(48, 16)
         Me.lblDDesc.TabIndex = 45
@@ -1056,7 +1066,7 @@ Partial Class FrmComposizioneProfilo
         '
         'numG
         '
-        Me.numG.Location = New System.Drawing.Point(408, 244)
+        Me.numG.Location = New System.Drawing.Point(408, 272)
         Me.numG.Name = "numG"
         Me.numG.Size = New System.Drawing.Size(120, 22)
         Me.numG.TabIndex = 41
@@ -1064,7 +1074,7 @@ Partial Class FrmComposizioneProfilo
         'lblG
         '
         Me.lblG.AutoSize = True
-        Me.lblG.Location = New System.Drawing.Point(386, 246)
+        Me.lblG.Location = New System.Drawing.Point(386, 274)
         Me.lblG.Name = "lblG"
         Me.lblG.Size = New System.Drawing.Size(17, 16)
         Me.lblG.TabIndex = 40
@@ -1073,7 +1083,7 @@ Partial Class FrmComposizioneProfilo
         '
         'numF
         '
-        Me.numF.Location = New System.Drawing.Point(408, 216)
+        Me.numF.Location = New System.Drawing.Point(408, 244)
         Me.numF.Name = "numF"
         Me.numF.Size = New System.Drawing.Size(120, 22)
         Me.numF.TabIndex = 39
@@ -1081,7 +1091,7 @@ Partial Class FrmComposizioneProfilo
         'lblF
         '
         Me.lblF.AutoSize = True
-        Me.lblF.Location = New System.Drawing.Point(386, 218)
+        Me.lblF.Location = New System.Drawing.Point(386, 246)
         Me.lblF.Name = "lblF"
         Me.lblF.Size = New System.Drawing.Size(15, 16)
         Me.lblF.TabIndex = 38
@@ -1090,7 +1100,7 @@ Partial Class FrmComposizioneProfilo
         '
         'numE
         '
-        Me.numE.Location = New System.Drawing.Point(408, 188)
+        Me.numE.Location = New System.Drawing.Point(408, 216)
         Me.numE.Name = "numE"
         Me.numE.Size = New System.Drawing.Size(120, 22)
         Me.numE.TabIndex = 37
@@ -1098,7 +1108,7 @@ Partial Class FrmComposizioneProfilo
         'lblE
         '
         Me.lblE.AutoSize = True
-        Me.lblE.Location = New System.Drawing.Point(386, 190)
+        Me.lblE.Location = New System.Drawing.Point(386, 218)
         Me.lblE.Name = "lblE"
         Me.lblE.Size = New System.Drawing.Size(16, 16)
         Me.lblE.TabIndex = 36
@@ -1107,7 +1117,7 @@ Partial Class FrmComposizioneProfilo
         '
         'numD
         '
-        Me.numD.Location = New System.Drawing.Point(408, 132)
+        Me.numD.Location = New System.Drawing.Point(408, 160)
         Me.numD.Name = "numD"
         Me.numD.Size = New System.Drawing.Size(120, 22)
         Me.numD.TabIndex = 35
@@ -1115,7 +1125,7 @@ Partial Class FrmComposizioneProfilo
         'lblD
         '
         Me.lblD.AutoSize = True
-        Me.lblD.Location = New System.Drawing.Point(386, 134)
+        Me.lblD.Location = New System.Drawing.Point(386, 162)
         Me.lblD.Name = "lblD"
         Me.lblD.Size = New System.Drawing.Size(17, 16)
         Me.lblD.TabIndex = 34
@@ -1697,6 +1707,51 @@ Partial Class FrmComposizioneProfilo
         Me.txtLavAdd.Size = New System.Drawing.Size(620, 22)
         Me.txtLavAdd.TabIndex = 5
         '
+        'Guarnizione
+        '
+        Me.Guarnizione.AutoSize = True
+        Me.Guarnizione.Location = New System.Drawing.Point(534, 134)
+        Me.Guarnizione.Name = "Guarnizione"
+        Me.Guarnizione.Size = New System.Drawing.Size(71, 16)
+        Me.Guarnizione.TabIndex = 80
+        Me.Guarnizione.Text = "Garnizione"
+        Me.Guarnizione.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        '
+        'numC1
+        '
+        Me.numC1.Location = New System.Drawing.Point(408, 132)
+        Me.numC1.Name = "numC1"
+        Me.numC1.Size = New System.Drawing.Size(120, 22)
+        Me.numC1.TabIndex = 79
+        '
+        'lblC1
+        '
+        Me.lblC1.AutoSize = True
+        Me.lblC1.Location = New System.Drawing.Point(378, 134)
+        Me.lblC1.Name = "lblC1"
+        Me.lblC1.Size = New System.Drawing.Size(23, 16)
+        Me.lblC1.TabIndex = 78
+        Me.lblC1.Text = "C1"
+        Me.lblC1.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        '
+        'cmbGuarnizione
+        '
+        Me.cmbGuarnizione.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cmbGuarnizione.FormattingEnabled = True
+        Me.cmbGuarnizione.Location = New System.Drawing.Point(97, 150)
+        Me.cmbGuarnizione.Name = "cmbGuarnizione"
+        Me.cmbGuarnizione.Size = New System.Drawing.Size(189, 24)
+        Me.cmbGuarnizione.TabIndex = 27
+        '
+        'Label3
+        '
+        Me.Label3.AutoSize = True
+        Me.Label3.Location = New System.Drawing.Point(4, 153)
+        Me.Label3.Name = "Label3"
+        Me.Label3.Size = New System.Drawing.Size(87, 16)
+        Me.Label3.TabIndex = 26
+        Me.Label3.Text = "Guazrnizione:"
+        '
         'FrmComposizioneProfilo
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(8.0!, 16.0!)
@@ -1769,6 +1824,7 @@ Partial Class FrmComposizioneProfilo
         CType(Me.PictureBox2, System.ComponentModel.ISupportInitialize).EndInit()
         CType(Me.btnAddLav, System.ComponentModel.ISupportInitialize).EndInit()
         CType(Me.btnCercaLav, System.ComponentModel.ISupportInitialize).EndInit()
+        CType(Me.numC1, System.ComponentModel.ISupportInitialize).EndInit()
         Me.ResumeLayout(False)
         Me.PerformLayout()
 
@@ -1914,4 +1970,9 @@ Partial Class FrmComposizioneProfilo
     Friend WithEvents lblMDesc As Label
     Friend WithEvents numM As NumericUpDown
     Friend WithEvents lblM As Label
+    Friend WithEvents Guarnizione As Label
+    Friend WithEvents numC1 As NumericUpDown
+    Friend WithEvents lblC1 As Label
+    Friend WithEvents cmbGuarnizione As ComboBox
+    Friend WithEvents Label3 As Label
 End Class

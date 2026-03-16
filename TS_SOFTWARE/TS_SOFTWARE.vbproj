@@ -184,6 +184,7 @@
     <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\AntaEngine.vb" />
     <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\AntaLayoutEngine.vb" />
     <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\FerramentaRulesEngine.vb" />
+    <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\FermavetroEngine.vb" />
     <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\FrameEngine.vb" />
     <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\FrameRules.vb" />
     <Compile Include="UI\COMMERCIALE\CLASSE\DISEGNI\FrameSegmentsCalculator.vb" />

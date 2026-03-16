@@ -261,7 +261,8 @@ Public NotInheritable Class CellEngine
     Optional cellWMm As Integer = 0,
     Optional cellHMm As Integer = 0,
     Optional ctx As FrameGeometryContext = Nothing,
-    Optional cellIndex As Integer = -1
+    Optional cellIndex As Integer = -1,
+    Optional vista As TipoVista = TipoVista.Interna
 )
 
         '=====================================================
@@ -308,23 +309,45 @@ Public NotInheritable Class CellEngine
         '=====================================================
         If ctx IsNot Nothing AndAlso cellIndex >= 0 Then
             If ctx.VetroHits Is Nothing Then ctx.VetroHits = New List(Of FrameGeometryContext.VetroHit)()
-
             ctx.VetroHits.Add(New FrameGeometryContext.VetroHit With {
             .CellIndex = cellIndex,
-            .RectScreen = rV
+            .RectScreen = rV,
+            .VetroId = If(fill IsNot Nothing, fill.VetroId, 0),
+            .CellWMm = cellWMm,
+            .CellHMm = cellHMm,
+            .ConnStr = If(Not String.IsNullOrWhiteSpace(connStr), connStr, "")
         })
+            ' Fermavetro hit: 4 band rects (rHost ring, NON overlap con rV)
+            If fill IsNot Nothing AndAlso fill.FermavetroId > 0 Then
+                If ctx.FermavetroHits Is Nothing Then ctx.FermavetroHits = New List(Of FrameGeometryContext.FermavetroHit)()
+                Dim bandW As Single = Math.Max(2, (rHost.Width - rV.Width) / 2.0F)
+                Dim bandH As Single = Math.Max(2, (rHost.Height - rV.Height) / 2.0F)
+                Dim sides() As (lato As Integer, r As RectangleF) = {
+                    (FermavetroEngine.LATO_TOP, New RectangleF(rHost.Left, rHost.Top, rHost.Width, bandH)),
+                    (FermavetroEngine.LATO_BOTTOM, New RectangleF(rHost.Left, rHost.Bottom - bandH, rHost.Width, bandH)),
+                    (FermavetroEngine.LATO_LEFT, New RectangleF(rHost.Left, rHost.Top + bandH, bandW, rHost.Height - 2 * bandH)),
+                    (FermavetroEngine.LATO_RIGHT, New RectangleF(rHost.Right - bandW, rHost.Top + bandH, bandW, rHost.Height - 2 * bandH))
+                }
+                For Each s In sides
+                    ctx.FermavetroHits.Add(New FrameGeometryContext.FermavetroHit With {
+                        .CellIndex = cellIndex,
+                        .Lato = s.lato,
+                        .RectScreen = s.r
+                    })
+                Next
+            End If
         End If
 
         '=====================================================
         ' 6) Disegno vetro (cartoon)
         '=====================================================
-        Using pn As New Pen(Color.Black, 1.2F)
+        Using pn As New Pen(Color.Gray, 0.6F)
             g.DrawRectangle(pn, rV.X, rV.Y, rV.Width, rV.Height)
         End Using
 
         Dim rV2 As RectangleF = InflateRect(rV, 3.0F)
         If rV2.Width > 2 AndAlso rV2.Height > 2 Then
-            Using pn2 As New Pen(Color.Black, 0.9F)
+            Using pn2 As New Pen(Color.Silver, 0.5F)
                 g.DrawRectangle(pn2, rV2.X, rV2.Y, rV2.Width, rV2.Height)
             End Using
         End If
@@ -351,10 +374,24 @@ Public NotInheritable Class CellEngine
             baseColor = Color.FromArgb(18, 0, 120, 255) ' standard blu
         End If
 
-        Dim fillColor As Color =
-        If(isHover,
-           Color.Orange,
-           baseColor)
+        Dim fillColor As Color = baseColor
+
+        '=====================================================
+        ' SFONDO PULITO - garantisce colore vetro identico
+        ' indipendentemente da cosa c'è sotto (cella, root, ecc.)
+        '=====================================================
+        Using brClean As New SolidBrush(Color.White)
+            g.FillRectangle(brClean, rV)
+        End Using
+
+        If vista = TipoVista.Esterna Then
+            Using brSeat As New SolidBrush(Color.FromArgb(20, Color.Black))
+                g.FillRectangle(brSeat, rV)
+            End Using
+            Using pnSeat As New Pen(Color.FromArgb(110, 110, 110), 1.0F)
+                g.DrawRectangle(pnSeat, rV.X, rV.Y, rV.Width, rV.Height)
+            End Using
+        End If
 
         Using br As New SolidBrush(fillColor)
             g.FillRectangle(br, rV)
@@ -447,7 +484,9 @@ Public NotInheritable Class CellEngine
     Optional wFinalMm As Integer = 0,
     Optional hFinalMm As Integer = 0,
     Optional isHover As Boolean = False,
-    Optional vista As TipoVista = TipoVista.Interna
+    Optional vista As TipoVista = TipoVista.Interna,
+    Optional suppressText As Boolean = False,
+    Optional screenScale As Single = 1.0F
 )
 
         If g Is Nothing Then Exit Sub
@@ -487,20 +526,23 @@ Public NotInheritable Class CellEngine
            baseColor)
 
         '=====================================================
+        ' SFONDO PULITO - garantisce colore vetro identico
+        ' indipendentemente da cosa c'è sotto (cella, root, ecc.)
+        '=====================================================
+        Using brClean As New SolidBrush(Color.White)
+            g.FillRectangle(brClean, rVVisual)
+        End Using
+
+        '=====================================================
         ' EFFETTO ESTERNA
-        ' - NON riduce il vetro
-        ' - disegna solo una lieve sede sotto
         '=====================================================
         If vista = TipoVista.Esterna Then
-
             Using brSeat As New SolidBrush(Color.FromArgb(20, Color.Black))
                 g.FillRectangle(brSeat, rV)
             End Using
-
             Using pnSeat As New Pen(Color.FromArgb(110, 110, 110), 1.0F)
                 g.DrawRectangle(pnSeat, rV.X, rV.Y, rV.Width, rV.Height)
             End Using
-
         End If
 
         '=====================================================
@@ -513,13 +555,13 @@ Public NotInheritable Class CellEngine
         '=====================================================
         ' BORDI VETRO
         '=====================================================
-        Using pn As New Pen(Color.Black, 1.2F)
+        Using pn As New Pen(Color.Gray, 0.6F)
             g.DrawRectangle(pn, rVVisual.X, rVVisual.Y, rVVisual.Width, rVVisual.Height)
         End Using
 
         Dim rV2 As RectangleF = InflateRect(rVVisual, 3.0F)
         If rV2.Width > 2 AndAlso rV2.Height > 2 Then
-            Using pn2 As New Pen(Color.Black, 0.9F)
+            Using pn2 As New Pen(Color.Silver, 0.5F)
                 g.DrawRectangle(pn2, rV2.X, rV2.Y, rV2.Width, rV2.Height)
             End Using
         End If
@@ -541,49 +583,104 @@ Public NotInheritable Class CellEngine
             g.DrawLine(pnFx, x1 + off, y1 + off, x2 + off, y2 + off)
         End Using
 
-        '=====================================================
-        ' TESTO VETRO DAL DB
-        '=====================================================
-        Dim testoVetro As String = LeggiTestoVetroDaDb(vetroId, connStr)
+        If Not suppressText Then
 
-        If Not String.IsNullOrWhiteSpace(testoVetro) Then
+            Dim testoVetro As String = LeggiTestoVetroDaDb(vetroId, connStr)
 
-            Dim fontSizeCentro As Single = Math.Max(14.0F, Math.Min(40.0F, rVVisual.Width / 10.0F))
+            If Not String.IsNullOrWhiteSpace(testoVetro) Then
 
-            Using fnt As New Font("Consolas", fontSizeCentro, FontStyle.Bold, GraphicsUnit.Point),
-              brTxt As New SolidBrush(Color.Black)
+                If vista = TipoVista.Esterna Then
+                    Dim elems() As Single = g.Transform.Elements
+                    Dim zoom As Single = Math.Abs(elems(3)) * screenScale
 
-                Dim szT As SizeF = g.MeasureString(testoVetro, fnt)
+                    Dim corners() As PointF = {
+                        New PointF(rVVisual.Left, rVVisual.Top),
+                        New PointF(rVVisual.Right, rVVisual.Bottom)
+                    }
+                    Dim mxE As Matrix = g.Transform.Clone()
+                    mxE.TransformPoints(corners)
+                    mxE.Dispose()
+                    Dim rScr As New RectangleF(
+                        Math.Min(corners(0).X, corners(1).X),
+                        Math.Min(corners(0).Y, corners(1).Y),
+                        Math.Abs(corners(1).X - corners(0).X),
+                        Math.Abs(corners(1).Y - corners(0).Y))
 
-                Dim xC As Single = rVVisual.Left + (rVVisual.Width - szT.Width) / 2.0F
-                Dim yC As Single = rVVisual.Top + (rVVisual.Height - szT.Height) / 2.0F
+                    Dim fsE As Single = Math.Max(4.0F, Math.Max(14.0F, Math.Min(40.0F, rVVisual.Width / 10.0F)) * zoom)
+                    Dim stTE As System.Drawing.Drawing2D.GraphicsState = g.Save()
+                    Try
+                        g.ResetTransform()
+                        Using fntE As New Font("Consolas", fsE, FontStyle.Bold, GraphicsUnit.Point),
+                              brE As New SolidBrush(Color.Black)
+                            Dim szE As SizeF = g.MeasureString(testoVetro, fntE)
+                            g.DrawString(testoVetro, fntE, brE,
+                                rScr.Left + (rScr.Width - szE.Width) / 2.0F,
+                                rScr.Top + (rScr.Height - szE.Height) / 2.0F)
+                        End Using
+                    Finally
+                        g.Restore(stTE)
+                    End Try
+                Else
+                    Dim fontSizeCentro As Single = Math.Max(14.0F, Math.Min(40.0F, rVVisual.Width / 10.0F)) * screenScale
+                    Using fnt As New Font("Consolas", Math.Max(4.0F, fontSizeCentro), FontStyle.Bold, GraphicsUnit.Point),
+                          brTxt As New SolidBrush(Color.Black)
+                        Dim szT As SizeF = g.MeasureString(testoVetro, fnt)
+                        Dim xC As Single = rVVisual.Left + (rVVisual.Width - szT.Width) / 2.0F
+                        Dim yC As Single = rVVisual.Top + (rVVisual.Height - szT.Height) / 2.0F
+                        g.DrawString(testoVetro, fnt, brTxt, xC, yC)
+                    End Using
+                End If
 
-                g.DrawString(testoVetro, fnt, brTxt, xC, yC)
-
-            End Using
+            End If
 
         End If
 
-        '=====================================================
-        ' MISURE FINALI
-        ' - restano quelle REALI
-        '=====================================================
-        If wFinalMm > 0 AndAlso hFinalMm > 0 Then
+        If Not suppressText AndAlso wFinalMm > 0 AndAlso hFinalMm > 0 Then
 
             Dim txt As String = $"{wFinalMm} x {hFinalMm}"
 
-            Using fnt As New Font("Consolas", 24.0F, FontStyle.Bold, GraphicsUnit.Point)
+            If vista = TipoVista.Esterna Then
+                Dim elemsM() As Single = g.Transform.Elements
+                Dim zoomM As Single = Math.Abs(elemsM(3)) * screenScale
 
-                Dim sz As SizeF = g.MeasureString(txt, fnt)
+                Dim cornersM() As PointF = {
+                    New PointF(rVVisual.Left, rVVisual.Top),
+                    New PointF(rVVisual.Right, rVVisual.Bottom)
+                }
+                Dim mxM As Matrix = g.Transform.Clone()
+                mxM.TransformPoints(cornersM)
+                mxM.Dispose()
+                Dim rScrM As New RectangleF(
+                    Math.Min(cornersM(0).X, cornersM(1).X),
+                    Math.Min(cornersM(0).Y, cornersM(1).Y),
+                    Math.Abs(cornersM(1).X - cornersM(0).X),
+                    Math.Abs(cornersM(1).Y - cornersM(0).Y))
 
-                Dim xTxt As Single = rVVisual.Right - sz.Width - 16.0F
-                Dim yTxt As Single = rVVisual.Bottom - sz.Height - 14.0F
-
-                Using brTxt As New SolidBrush(Color.Black)
-                    g.DrawString(txt, fnt, brTxt, xTxt, yTxt)
+                Dim fsMsE As Single = Math.Max(4.0F, 24.0F * zoomM)
+                Dim stME As System.Drawing.Drawing2D.GraphicsState = g.Save()
+                Try
+                    g.ResetTransform()
+                    Using fntME As New Font("Consolas", fsMsE, FontStyle.Bold, GraphicsUnit.Point),
+                          brME As New SolidBrush(Color.Black)
+                        Dim szME As SizeF = g.MeasureString(txt, fntME)
+                        g.DrawString(txt, fntME, brME,
+                            rScrM.Right - szME.Width - 16.0F,
+                            rScrM.Bottom - szME.Height - 14.0F)
+                    End Using
+                Finally
+                    g.Restore(stME)
+                End Try
+            Else
+                Using fnt As New Font("Consolas", Math.Max(4.0F, 24.0F * screenScale), FontStyle.Bold, GraphicsUnit.Point)
+                    Dim sz As SizeF = g.MeasureString(txt, fnt)
+                    Dim xTxt As Single = rVVisual.Right - sz.Width - 16.0F
+                    Dim yTxt As Single = rVVisual.Bottom - sz.Height - 14.0F
+                    Using brTxt As New SolidBrush(Color.Black)
+                        g.DrawString(txt, fnt, brTxt, xTxt, yTxt)
+                    End Using
                 End Using
+            End If
 
-            End Using
         End If
 
     End Sub
@@ -1259,17 +1356,62 @@ LIMIT 1;", cn)
                                         fillOld.PannelloId = modV2.Fill.PannelloId
                                         fillOld.SpessorePannelloMM = modV2.Fill.SpessorePannelloMM
 
-                                        DrawVetro(g, r, fillOld,
-                                        insetPx:=10.0F,
-                                        profiloLeftId:=profiloLeftId,
-                                        pxPerMm:=pxPerMm,
-                                        connStr:=connStr,
-                                        cellWMm:=CInt(Math.Round(rModuloW.Width)),
-                                        cellHMm:=CInt(Math.Round(rModuloW.Height)),
-                                        ctx:=ctx,
-                                        cellIndex:=i)
+                                        ' Misure reali: usa SEMPRE CelleInterno (come fa l'anta)
+                                        Dim rModuloIntW As RectangleF = rModuloW
+                                        If ctx.CelleInterno IsNot Nothing AndAlso
+                                           i >= 0 AndAlso i < ctx.CelleInterno.Count AndAlso
+                                           ctx.CelleInterno(i) IsNot Nothing AndAlso
+                                           ctx.CelleInterno(i).Rect.Width > 0 Then
+                                            Dim modsIntF = SchemaModuliLayoutEngine.BuildLayout(ctx.CelleInterno(i).Rect, ratios)
+                                            If modsIntF IsNot Nothing AndAlso m < modsIntF.Count Then
+                                                rModuloIntW = modsIntF(m).Rect
+                                            End If
+                                        End If
 
-                                        DrawFermavetro(g, r, fillOld)
+                                        ' Host vetro: sempre da rModuloIntW (misura interna comanda)
+                                        Dim rIntPx As RectangleF = WorldRectToScreenRect(rModuloIntW, mxWorldToScreen)
+                                        Dim rVetroHost As RectangleF = If(rIntPx.Width > 2 AndAlso rIntPx.Height > 2, InflateRect(rIntPx, -3.0F), r)
+
+                                        ' Disegna vetro fisso con DrawVetro (testo, colore, misure identici a prima)
+                                        DrawVetro(g, rVetroHost, fillOld,
+                                            insetPx:=10.0F,
+                                            profiloLeftId:=profiloLeftId,
+                                            pxPerMm:=pxPerMm,
+                                            connStr:=connStr,
+                                            cellWMm:=CInt(Math.Round(rModuloIntW.Width)),
+                                            cellHMm:=CInt(Math.Round(rModuloIntW.Height)),
+                                            ctx:=ctx,
+                                            cellIndex:=i,
+                                            vista:=view.Vista)
+
+                                        ' Fermavetro V2: parte da rVetroHost, cPx = rebate + colonna_A
+                                        ' cosi copre zona rebate + si sovrappone al bordo vetro
+                                        If fillOld.FermavetroId > 0 Then
+                                            Dim offMmFv As Integer = Math.Max(0, _offsetVetroMM)
+                                            Dim insetFvPx As Single = 10.0F
+                                            If offMmFv > 0 AndAlso pxPerMm > 0.0001F Then
+                                                insetFvPx = CSng(offMmFv) * pxPerMm
+                                            End If
+                                            If insetFvPx <= 0.1F Then insetFvPx = 10.0F
+
+                                            Dim profColor As Color = If(view.Vista = TipoVista.Esterna,
+                                                                        view.Colori.FillEsterno,
+                                                                        view.Colori.FillInterno)
+                                            FermavetroEngine.Draw(g, New FermavetroEngine.FermavetroInput() With {
+                                                .RectVetro = rVetroHost,
+                                                .FermavetroId = fillOld.FermavetroId,
+                                                .ConnStr = connStr,
+                                                .ScaleMmToPx = pxPerMm,
+                                                .FrameType = AntaFrameType.Anta45TuttiLati,
+                                                .IsVistaEsterna = (view.Vista = TipoVista.Esterna),
+                                                .ProfileFillColor = profColor,
+                                                .IsHover = (ctx IsNot Nothing AndAlso ctx.HoverFermavetroIndex = i),
+                                                .HoverLato = If(ctx IsNot Nothing AndAlso ctx.HoverFermavetroIndex = i, ctx.HoverFermavetroLato, 0),
+                                                .RebateDepthPx = insetFvPx
+                                            })
+                                        Else
+                                            DrawFermavetro(g, r, fillOld)
+                                        End If
 
                                     Case CInt(TS_SOFTWARE.CellsJsonV2.FillKindV2.PANNELLO_CIECO)
 

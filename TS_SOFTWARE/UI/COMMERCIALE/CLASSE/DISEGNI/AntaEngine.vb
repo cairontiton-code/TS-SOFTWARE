@@ -181,6 +181,7 @@ Public Class AntaInput
 
     Public Property HoverPart As AntaPartType = AntaPartType.None
     Public Property HoverLato As AntaLatoHover = AntaLatoHover.None
+    Public Property HoverFermavetroLato As Integer = 0
     Public Property CellIndex As Integer = -1
     Public Property FrameCtx As FrameGeometryContext
 
@@ -231,6 +232,7 @@ Public Class AntaGeometryContext
     Public Property RectAntaLeft As RectangleF
     Public Property RectInnerLight As RectangleF
     Public Property RectVetro As RectangleF
+    Public Property RebateAntaPx As Single = 0.0F
 
     '=========================================================
     ' PATH WORLD/mm
@@ -259,6 +261,7 @@ Public Class AntaGeometryContext
     '=========================================================
     Public Property HoverPart As AntaPartType = AntaPartType.None
     Public Property HoverLato As AntaLatoHover = AntaLatoHover.None
+    Public Property HoverFermavetroLato As Integer = 0
     Public Property SelectedPart As AntaPartType = AntaPartType.None
 
     Public Property FrameCtx As FrameGeometryContext
@@ -337,7 +340,12 @@ Public Class AntaGeometryBuilder
             End If
         End If
 
-        If aAnta <= 0 Then Return ctx
+        If aAnta <= 0 Then
+            ctx.RectAnta = rHost
+            ctx.RectInnerLight = RectangleF.Empty
+            ctx.RectVetro = RectangleF.Empty
+            Return ctx
+        End If
         '=====================================================
         ' 2) SPESSORE DISEGNO ANTA
         ' - vista esterna usa A
@@ -427,9 +435,11 @@ Public Class AntaGeometryBuilder
         If rVetro.Width > 0 AndAlso rVetro.Height > 0 Then
             ctx.RectInnerLight = rVetro
             ctx.RectVetro = rVetro
+            ctx.RebateAntaPx = Math.Max(0.0F, kAnta)
         Else
             ctx.RectInnerLight = RectangleF.Empty
             ctx.RectVetro = RectangleF.Empty
+            ctx.RebateAntaPx = 0.0F
         End If
         '=====================================================
         ' 6) CAVA FERRAMENTA
@@ -788,6 +798,27 @@ Public Class AntaRenderer
                     isHover:=(ctx.HoverPart = AntaPartType.Vetro),
                     vista:=ctx.Vista
                 )
+
+                    ' ---- FERMAVETRO VISTA ESTERNA ----
+                    If inner0.Fill.FermavetroId > 0 Then
+                        Dim rFvEst As New RectangleF(
+                            ctx.RectVetro.Left - ctx.RebateAntaPx,
+                            ctx.RectVetro.Top - ctx.RebateAntaPx,
+                            ctx.RectVetro.Width + 2 * ctx.RebateAntaPx,
+                            ctx.RectVetro.Height + 2 * ctx.RebateAntaPx)
+                        FermavetroEngine.Draw(g, New FermavetroEngine.FermavetroInput() With {
+                            .RectVetro = rFvEst,
+                            .FermavetroId = inner0.Fill.FermavetroId,
+                            .ConnStr = ctx.ConnStr,
+                            .ScaleMmToPx = 1.0F,
+                            .FrameType = ctx.FrameTypeAnta,
+                            .ProfileFillColor = fillAnta,
+                            .IsVistaEsterna = True,
+                            .IsHover = (ctx.HoverPart = AntaPartType.Fermavetro),
+                            .HoverLato = If(ctx.HoverPart = AntaPartType.Fermavetro, ctx.HoverFermavetroLato, 0)
+                        })
+                    End If
+
                 End If
 
             End If
@@ -854,13 +885,17 @@ Public Class AntaRenderer
             Dim borderInner As Color = Color.Transparent
 
             If Not hasContent Then
-                fillInner = Color.Transparent
+                If ctx.HoverPart = AntaPartType.Vetro Then
+                    fillInner = Color.FromArgb(200, 255, 165, 0)
+                Else
+                    fillInner = Color.FromArgb(255, 255, 252, 200)
+                End If
                 borderInner = Color.Transparent
-            End If
-
-            If ctx.HoverPart = AntaPartType.Vetro Then
-                fillInner = Color.Transparent
-                borderInner = Color.Transparent
+            Else
+                If ctx.HoverPart = AntaPartType.Vetro Then
+                    fillInner = Color.Transparent
+                    borderInner = Color.Transparent
+                End If
             End If
 
             If fillInner.A > 0 Then
@@ -907,6 +942,26 @@ Public Class AntaRenderer
                         isHover:=(ctx.HoverPart = AntaPartType.Vetro),
                         vista:=ctx.Vista
                     )
+
+                        ' ---- FERMAVETRO VISTA INTERNA ----
+                        If inner0.Fill.FermavetroId > 0 Then
+                            Dim rFvInt As New RectangleF(
+                                ctx.RectVetro.Left - ctx.RebateAntaPx,
+                                ctx.RectVetro.Top - ctx.RebateAntaPx,
+                                ctx.RectVetro.Width + 2 * ctx.RebateAntaPx,
+                                ctx.RectVetro.Height + 2 * ctx.RebateAntaPx)
+                            FermavetroEngine.Draw(g, New FermavetroEngine.FermavetroInput() With {
+                                .RectVetro = rFvInt,
+                                .FermavetroId = inner0.Fill.FermavetroId,
+                                .ConnStr = ctx.ConnStr,
+                                .ScaleMmToPx = 1.0F,
+                                .FrameType = ctx.FrameTypeAnta,
+                                .ProfileFillColor = fillAnta,
+                                .IsVistaEsterna = False,
+                                .IsHover = (ctx.HoverPart = AntaPartType.Fermavetro),
+                                .HoverLato = If(ctx.HoverPart = AntaPartType.Fermavetro, ctx.HoverFermavetroLato, 0)
+                            })
+                        End If
                     End If
 
                 Else
@@ -1035,9 +1090,32 @@ LIMIT 1;", cn)
     Private Sub DisegnaSimboloApertura(g As Graphics, ctx As AntaGeometryContext)
 
         If g Is Nothing OrElse ctx Is Nothing Then Exit Sub
-        If ctx.RectInnerLight.Width <= 0 OrElse ctx.RectInnerLight.Height <= 0 Then Exit Sub
 
-        Dim r As RectangleF = ctx.RectInnerLight
+        Dim r As RectangleF
+        Dim usedFallback As Boolean = False
+        If ctx.RectInnerLight.Width > 0 AndAlso ctx.RectInnerLight.Height > 0 Then
+            r = ctx.RectInnerLight
+        ElseIf ctx.RectAnta.Width > 0 AndAlso ctx.RectAnta.Height > 0 Then
+            Dim mFallback As Single = Math.Min(ctx.RectAnta.Width, ctx.RectAnta.Height) * 0.15F
+            r = New RectangleF(
+                ctx.RectAnta.Left + mFallback,
+                ctx.RectAnta.Top + mFallback,
+                Math.Max(1, ctx.RectAnta.Width - mFallback * 2),
+                Math.Max(1, ctx.RectAnta.Height - mFallback * 2)
+            )
+            usedFallback = True
+        Else
+            Exit Sub
+        End If
+
+        If r.Width <= 0 OrElse r.Height <= 0 Then Exit Sub
+
+        If usedFallback Then
+            Using brFill As New SolidBrush(Color.FromArgb(180, 255, 252, 200))
+                g.FillRectangle(brFill, r)
+            End Using
+        End If
+
         Dim cx As Single = r.Left + r.Width / 2.0F
         Dim cy As Single = r.Top + r.Height / 2.0F
         Dim size As Single = Math.Min(r.Width, r.Height) * 0.28F
@@ -1047,7 +1125,7 @@ LIMIT 1;", cn)
         ' Pen principale simboli apertura
         ' grigio scuro + tratteggio
         '-----------------------------------------------------
-        Using pn As New Pen(Color.FromArgb(70, 70, 70), 2.0F)
+        Using pn As New Pen(Color.FromArgb(40, 40, 40), 3.0F)
 
             pn.LineJoin = LineJoin.Round
             pn.StartCap = LineCap.Round
@@ -1223,6 +1301,15 @@ LIMIT 1;", cn)
                     g.DrawLine(pn, cx, cy - size * 0.3F, cx, cy + size * 0.3F)
                     g.DrawLine(pn, cx, cy - size * 0.3F, cx + size * 0.2F, cy - size * 0.2F)
                     g.DrawLine(pn, cx, cy - size * 0.3F, cx - size * 0.2F, cy - size * 0.2F)
+
+                Case Else
+                    '-------------------------------------------------
+                    ' None / tipo non configurato: disegna X tratteggiata
+                    ' per indicare che c'è un'anta ma senza apertura definita
+                    '-------------------------------------------------
+                    Dim mX As Single = Math.Min(r.Width, r.Height) * 0.1F
+                    g.DrawLine(pn, r.Left + mX, r.Top + mX, r.Right - mX, r.Bottom - mX)
+                    g.DrawLine(pn, r.Right - mX, r.Top + mX, r.Left + mX, r.Bottom - mX)
 
             End Select
 

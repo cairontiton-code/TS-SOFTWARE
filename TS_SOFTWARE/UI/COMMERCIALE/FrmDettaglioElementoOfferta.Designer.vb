@@ -146,7 +146,7 @@ Partial Class FrmDettaglioElementoOfferta
         '
         'btnTestMontante
         '
-        Me.btnTestMontante.Location = New System.Drawing.Point(196, 437)
+        Me.btnTestMontante.Location = New System.Drawing.Point(194, 508)
         Me.btnTestMontante.Name = "btnTestMontante"
         Me.btnTestMontante.Size = New System.Drawing.Size(81, 44)
         Me.btnTestMontante.TabIndex = 11
@@ -155,7 +155,7 @@ Partial Class FrmDettaglioElementoOfferta
         '
         'btnTestTraverso
         '
-        Me.btnTestTraverso.Location = New System.Drawing.Point(93, 437)
+        Me.btnTestTraverso.Location = New System.Drawing.Point(91, 508)
         Me.btnTestTraverso.Name = "btnTestTraverso"
         Me.btnTestTraverso.Size = New System.Drawing.Size(81, 44)
         Me.btnTestTraverso.TabIndex = 10
@@ -169,7 +169,7 @@ Partial Class FrmDettaglioElementoOfferta
         Me.pnlTelaioHeader.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
         Me.pnlTelaioHeader.Controls.Add(Me.lblTelaio)
         Me.pnlTelaioHeader.Controls.Add(Me.lblTelaioTitolo)
-        Me.pnlTelaioHeader.Location = New System.Drawing.Point(5, 269)
+        Me.pnlTelaioHeader.Location = New System.Drawing.Point(3, 340)
         Me.pnlTelaioHeader.Name = "pnlTelaioHeader"
         Me.pnlTelaioHeader.Size = New System.Drawing.Size(454, 41)
         Me.pnlTelaioHeader.TabIndex = 9
@@ -202,7 +202,7 @@ Partial Class FrmDettaglioElementoOfferta
         Me.Panel10.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
         Me.Panel10.Controls.Add(Me.Label2)
         Me.Panel10.Controls.Add(Me.Label6)
-        Me.Panel10.Location = New System.Drawing.Point(5, 363)
+        Me.Panel10.Location = New System.Drawing.Point(3, 434)
         Me.Panel10.Name = "Panel10"
         Me.Panel10.Size = New System.Drawing.Size(454, 41)
         Me.Panel10.TabIndex = 8
@@ -237,7 +237,7 @@ Partial Class FrmDettaglioElementoOfferta
         Me.Panel8.Controls.Add(Me.lblColoreEsterno)
         Me.Panel8.Controls.Add(Me.lblColoreInterno)
         Me.Panel8.Controls.Add(Me.Label5)
-        Me.Panel8.Location = New System.Drawing.Point(5, 175)
+        Me.Panel8.Location = New System.Drawing.Point(3, 246)
         Me.Panel8.Name = "Panel8"
         Me.Panel8.Size = New System.Drawing.Size(454, 41)
         Me.Panel8.TabIndex = 7
@@ -291,7 +291,7 @@ Partial Class FrmDettaglioElementoOfferta
         Me.Panel9.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
         Me.Panel9.Controls.Add(Me.lblAnta)
         Me.Panel9.Controls.Add(Me.labelsss)
-        Me.Panel9.Location = New System.Drawing.Point(5, 316)
+        Me.Panel9.Location = New System.Drawing.Point(3, 387)
         Me.Panel9.Name = "Panel9"
         Me.Panel9.Size = New System.Drawing.Size(454, 41)
         Me.Panel9.TabIndex = 7
@@ -324,7 +324,7 @@ Partial Class FrmDettaglioElementoOfferta
         Me.Panel7.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
         Me.Panel7.Controls.Add(Me.lblTipoTelaio)
         Me.Panel7.Controls.Add(Me.Label4)
-        Me.Panel7.Location = New System.Drawing.Point(5, 222)
+        Me.Panel7.Location = New System.Drawing.Point(3, 293)
         Me.Panel7.Name = "Panel7"
         Me.Panel7.Size = New System.Drawing.Size(454, 41)
         Me.Panel7.TabIndex = 6
@@ -357,7 +357,7 @@ Partial Class FrmDettaglioElementoOfferta
         Me.Panel6.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
         Me.Panel6.Controls.Add(Me.lblSistema)
         Me.Panel6.Controls.Add(Me.Label3)
-        Me.Panel6.Location = New System.Drawing.Point(5, 128)
+        Me.Panel6.Location = New System.Drawing.Point(3, 199)
         Me.Panel6.Name = "Panel6"
         Me.Panel6.Size = New System.Drawing.Size(454, 41)
         Me.Panel6.TabIndex = 5
@@ -388,10 +388,9 @@ Partial Class FrmDettaglioElementoOfferta
         Me.pnlMarchio.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
         Me.pnlMarchio.Controls.Add(Me.lblValMarchio)
         Me.pnlMarchio.Controls.Add(Me.lblTitMarchio)
-        Me.pnlMarchio.Dock = System.Windows.Forms.DockStyle.Top
-        Me.pnlMarchio.Location = New System.Drawing.Point(3, 76)
+        Me.pnlMarchio.Location = New System.Drawing.Point(3, 82)
         Me.pnlMarchio.Name = "pnlMarchio"
-        Me.pnlMarchio.Size = New System.Drawing.Size(460, 46)
+        Me.pnlMarchio.Size = New System.Drawing.Size(456, 46)
         Me.pnlMarchio.TabIndex = 4
         '
         'lblValMarchio

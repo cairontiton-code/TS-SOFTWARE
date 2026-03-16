@@ -33,10 +33,10 @@ Partial Class FrmDettaglioElemento
         Me.PicAnta = New System.Windows.Forms.PictureBox()
         Me.PicVetro = New System.Windows.Forms.PictureBox()
         Me.PicPanello = New System.Windows.Forms.PictureBox()
+        Me.PicFermaVetro = New System.Windows.Forms.PictureBox()
         Me.picEscludere = New System.Windows.Forms.PictureBox()
         Me.lblElemento = New System.Windows.Forms.Label()
         Me.ToolTip1 = New System.Windows.Forms.ToolTip(Me.components)
-        Me.PicFermaVetro = New System.Windows.Forms.PictureBox()
         Me.flpMenu.SuspendLayout()
         CType(Me.picTaglioSingolo, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.PicTaglioCompleto, System.ComponentModel.ISupportInitialize).BeginInit()
@@ -47,8 +47,8 @@ Partial Class FrmDettaglioElemento
         CType(Me.PicAnta, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.PicVetro, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.PicPanello, System.ComponentModel.ISupportInitialize).BeginInit()
-        CType(Me.picEscludere, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.PicFermaVetro, System.ComponentModel.ISupportInitialize).BeginInit()
+        CType(Me.picEscludere, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.SuspendLayout()
         '
         'flpMenu
@@ -69,7 +69,7 @@ Partial Class FrmDettaglioElemento
         Me.flpMenu.Dock = System.Windows.Forms.DockStyle.Top
         Me.flpMenu.Location = New System.Drawing.Point(0, 0)
         Me.flpMenu.Name = "flpMenu"
-        Me.flpMenu.Size = New System.Drawing.Size(1009, 78)
+        Me.flpMenu.Size = New System.Drawing.Size(860, 78)
         Me.flpMenu.TabIndex = 5
         Me.flpMenu.WrapContents = False
         '
@@ -199,6 +199,20 @@ Partial Class FrmDettaglioElemento
         Me.PicPanello.TabStop = False
         Me.ToolTip1.SetToolTip(Me.PicPanello, "Panelli")
         '
+        'PicFermaVetro
+        '
+        Me.PicFermaVetro.BackColor = System.Drawing.Color.White
+        Me.PicFermaVetro.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
+        Me.PicFermaVetro.Cursor = System.Windows.Forms.Cursors.Hand
+        Me.PicFermaVetro.Image = Global.TS_SOFTWARE.My.Resources.Resources.icon_FermaVetro
+        Me.PicFermaVetro.Location = New System.Drawing.Point(687, 3)
+        Me.PicFermaVetro.Name = "PicFermaVetro"
+        Me.PicFermaVetro.Size = New System.Drawing.Size(70, 70)
+        Me.PicFermaVetro.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom
+        Me.PicFermaVetro.TabIndex = 10
+        Me.PicFermaVetro.TabStop = False
+        Me.ToolTip1.SetToolTip(Me.PicFermaVetro, "Ferma Vetro")
+        '
         'picEscludere
         '
         Me.picEscludere.BackColor = System.Drawing.Color.White
@@ -221,25 +235,11 @@ Partial Class FrmDettaglioElemento
         Me.lblElemento.TabIndex = 4
         Me.lblElemento.Text = "Label1"
         '
-        'PicFermaVetro
-        '
-        Me.PicFermaVetro.BackColor = System.Drawing.Color.White
-        Me.PicFermaVetro.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
-        Me.PicFermaVetro.Cursor = System.Windows.Forms.Cursors.Hand
-        Me.PicFermaVetro.Image = Global.TS_SOFTWARE.My.Resources.Resources.icon_FermaVetro
-        Me.PicFermaVetro.Location = New System.Drawing.Point(687, 3)
-        Me.PicFermaVetro.Name = "PicFermaVetro"
-        Me.PicFermaVetro.Size = New System.Drawing.Size(70, 70)
-        Me.PicFermaVetro.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom
-        Me.PicFermaVetro.TabIndex = 10
-        Me.PicFermaVetro.TabStop = False
-        Me.ToolTip1.SetToolTip(Me.PicFermaVetro, "Ferma Vetro")
-        '
         'FrmDettaglioElemento
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(8.0!, 16.0!)
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
-        Me.ClientSize = New System.Drawing.Size(1009, 285)
+        Me.ClientSize = New System.Drawing.Size(860, 285)
         Me.Controls.Add(Me.flpMenu)
         Me.Controls.Add(Me.lblElemento)
         Me.MaximizeBox = False
@@ -257,8 +257,8 @@ Partial Class FrmDettaglioElemento
         CType(Me.PicAnta, System.ComponentModel.ISupportInitialize).EndInit()
         CType(Me.PicVetro, System.ComponentModel.ISupportInitialize).EndInit()
         CType(Me.PicPanello, System.ComponentModel.ISupportInitialize).EndInit()
-        CType(Me.picEscludere, System.ComponentModel.ISupportInitialize).EndInit()
         CType(Me.PicFermaVetro, System.ComponentModel.ISupportInitialize).EndInit()
+        CType(Me.picEscludere, System.ComponentModel.ISupportInitialize).EndInit()
         Me.ResumeLayout(False)
         Me.PerformLayout()
 

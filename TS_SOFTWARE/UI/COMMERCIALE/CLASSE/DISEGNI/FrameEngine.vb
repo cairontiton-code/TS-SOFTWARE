@@ -171,6 +171,12 @@ Public Class FrameViewSettings
     Public Property HoverVetroCellIndex As Integer = -1
     Public Property HoverAntaVetroCellIndex As Integer = -1
     Public Property HoverAntaVetroModuleIndex As Integer = -1
+    Public Property HoverAntaFermavetroCell As Integer = -1
+    Public Property HoverAntaFermavetroModule As Integer = -1
+    Public Property HoverAntaFermavetroLato As Integer = 0
+    Public Property HoverFermavetroCell As Integer = -1
+    Public Property HoverFermavetroLato As Integer = 0
+    Public Property MouseScreenPt As Point = Point.Empty
 
     Public Property HoverManigliaCellIndex As Integer = -1
     Public Property HoverManigliaModuleIndex As Integer = -1
@@ -282,6 +288,8 @@ Public Class FrameGeometryContext
     '=========================================================
     Public Property AnteInputs As List(Of AntaInput)
     Public Property HoverVetroIndex As Integer = -1
+    Public Property HoverFermavetroIndex As Integer = -1
+    Public Property HoverFermavetroLato As Integer = 0
 
     '=========================================
     ' QUOTE HIT (SCREEN) - per hover/click
@@ -295,11 +303,18 @@ Public Class FrameGeometryContext
         '--- NUOVI (step 1): quote divisioni
         Montante
         Traverso
+
+        '--- Larghezza singola anta (lane 0 quando >= 2 ante)
+        AntaLarghezza
     End Enum
     Public Class AntaVetroHit
         Public Property CellIndex As Integer
         Public Property ModuleIndex As Integer
         Public Property RectScreen As RectangleF
+        Public Property VetroId As Integer
+        Public Property CellWMm As Integer
+        Public Property CellHMm As Integer
+        Public Property ConnStr As String = ""
     End Class
     Public Class AntaScambioHit
         Public Property CellIndex As Integer
@@ -311,6 +326,13 @@ Public Class FrameGeometryContext
 
 
     Public Property AntaVetroHits As List(Of AntaVetroHit)
+    Public Class AntaFermavetroHit
+        Public Property CellIndex As Integer
+        Public Property ModuleIndex As Integer
+        Public Property Lato As Integer
+        Public Property RectScreen As RectangleF
+    End Class
+    Public Property AntaFermavetroHits As List(Of AntaFermavetroHit)
     Public Class HandleHit
         Public Property CellIndex As Integer
         Public Property ModuleIndex As Integer
@@ -326,6 +348,10 @@ Public Class FrameGeometryContext
 
         '--- NUOVO (per Montante / Traverso)
         Public Property TargetDivNodeId As Integer   ' 0 = quote telaio
+
+        '--- NUOVO (per AntaLarghezza)
+        Public Property CellIndex As Integer = -1
+        Public Property ModuleIndex As Integer = -1
     End Class
 
 
@@ -431,9 +457,19 @@ Public Class FrameGeometryContext
     Public Class VetroHit
         Public Property CellIndex As Integer
         Public Property RectScreen As RectangleF
+        Public Property VetroId As Integer
+        Public Property CellWMm As Integer
+        Public Property CellHMm As Integer
+        Public Property ConnStr As String
     End Class
 
     Public Property VetroHits As New List(Of VetroHit)()
+    Public Class FermavetroHit
+        Public Property CellIndex As Integer
+        Public Property Lato As Integer
+        Public Property RectScreen As RectangleF
+    End Class
+    Public Property FermavetroHits As New List(Of FermavetroHit)()
 
     ' Indice quota sotto mouse (-1 = nessuna)
     Public Property HoverQuoteIndex As Integer = -1
@@ -2727,13 +2763,16 @@ Public Class FrameRenderer
 
                     If rRoot.Width > 0 AndAlso rRoot.Height > 0 Then
 
-                        ' Mostra root solo se non ci sono celle/divisioni
+                        ' Mostra root solo se non ci sono celle/divisioni e la root non ha contenuto
                         ' CelleInterno ha sempre almeno 1 elemento (root CellId=0)
                         ' Count > 1 significa che ci sono divisioni/celle reali
+                        Dim csJsonRoot As String = If(modello IsNot Nothing, modello.CellsJson, "")
                         Dim rootHaCelle As Boolean =
                             (ctx.CelleInterno IsNot Nothing AndAlso ctx.CelleInterno.Count > 1) OrElse
                             (ctx.CelleEsterno IsNot Nothing AndAlso ctx.CelleEsterno.Count > 1) OrElse
-                            (ctx.AnteInputs IsNot Nothing AndAlso ctx.AnteInputs.Count > 0)
+                            (ctx.AnteInputs IsNot Nothing AndAlso ctx.AnteInputs.Count > 0) OrElse
+                            CellHasGlass(csJsonRoot, 0) OrElse
+                            CellHasAnta(csJsonRoot, 0)
 
                         If Not rootHaCelle Then
                             Dim hoverRootEffettivo As Boolean =
@@ -2771,6 +2810,8 @@ Public Class FrameRenderer
                     Try
                         g.ResetTransform()
                         ctx.HoverVetroIndex = view.HoverVetroCellIndex
+                        ctx.HoverFermavetroIndex = view.HoverFermavetroCell
+                        ctx.HoverFermavetroLato = view.HoverFermavetroLato
                         CellEngine.DrawCellsContent_Screen(g, ctx, modello, view, mx)
                     Finally
                         g.Restore(stCells)
@@ -2891,6 +2932,12 @@ Public Class FrameRenderer
                         ctx.AntaVetroHits.Clear()
                     End If
 
+                    If ctx.AntaFermavetroHits Is Nothing Then
+                        ctx.AntaFermavetroHits = New List(Of FrameGeometryContext.AntaFermavetroHit)()
+                    Else
+                        ctx.AntaFermavetroHits.Clear()
+                    End If
+
                     If ctx.AntaScambioHits Is Nothing Then
                         ctx.AntaScambioHits = New List(Of FrameGeometryContext.AntaScambioHit)()
                     Else
@@ -2926,15 +2973,20 @@ Public Class FrameRenderer
                                     antaInput.HoverPart = AntaPartType.Anta
                                     antaInput.HoverLato = view.HoverAntaLato
 
+                                ElseIf antaInput.CellIndex = view.HoverAntaFermavetroCell AndAlso
+                                   antaInput.AntaIndexInCell = view.HoverAntaFermavetroModule Then
+
+                                    antaInput.HoverPart = AntaPartType.Fermavetro
+                                    antaInput.HoverLato = AntaLatoHover.None
+                                    antaInput.HoverFermavetroLato = view.HoverAntaFermavetroLato
+
                                 Else
                                     antaInput.HoverPart = AntaPartType.None
                                     antaInput.HoverLato = AntaLatoHover.None
                                 End If
 
-                                If antaInput.CellIndex = view.HoverAntaVetroCellIndex AndAlso
-                               antaInput.AntaIndexInCell = view.HoverAntaVetroModuleIndex Then
-                                    antaInput.HoverPart = AntaPartType.Vetro
-                                End If
+                                ' Vetro hover: NON impostare HoverPart.Vetro qui - il colore arancione lo gestisce solo LAST2
+                                ' (se impostiamo Vetro, DisegnaAnta colorerebbe tutta l'anta in arancione)
 
                                 Dim ctxAntaHit As AntaGeometryContext = (New AntaGeometryBuilder()).Build(antaInput)
 
@@ -2958,8 +3010,41 @@ Public Class FrameRenderer
                                         ctx.AntaVetroHits.Add(New FrameGeometryContext.AntaVetroHit With {
                                         .CellIndex = antaInput.CellIndex,
                                         .ModuleIndex = antaInput.AntaIndexInCell,
-                                        .RectScreen = rVetroScreen
+                                        .RectScreen = rVetroScreen,
+                                        .VetroId = If(antaInput.InnerCells IsNot Nothing AndAlso antaInput.InnerCells.Count > 0 AndAlso antaInput.InnerCells(0).Fill IsNot Nothing, antaInput.InnerCells(0).Fill.VetroId, 0),
+                                        .CellWMm = CInt(Math.Round(ctxAntaHit.RectVetro.Width)),
+                                        .CellHMm = CInt(Math.Round(ctxAntaHit.RectVetro.Height)),
+                                        .ConnStr = If(antaInput.ConnStr IsNot Nothing, antaInput.ConnStr, "")
                                     })
+
+                                        ' Fermavetro hit: 4 lati (solo se fermavetro presente)
+                                        Dim fvId As Integer = If(antaInput.InnerCells IsNot Nothing AndAlso antaInput.InnerCells.Count > 0 AndAlso antaInput.InnerCells(0).Fill IsNot Nothing, antaInput.InnerCells(0).Fill.FermavetroId, 0)
+                                        If fvId > 0 Then
+                                            Dim kA As Single = ctxAntaHit.RebateAntaPx
+                                            ' Rects espansi di kAnta per i 4 lati
+                                            Dim rFvE As New RectangleF(ctxAntaHit.RectVetro.Left - kA, ctxAntaHit.RectVetro.Top - kA, ctxAntaHit.RectVetro.Width + 2 * kA, ctxAntaHit.RectVetro.Height + 2 * kA)
+                                            Dim rv As RectangleF = ctxAntaHit.RectVetro
+                                            ' 4 band rects in world coords
+                                            Dim sideRects() As (lato As Integer, wr As RectangleF) = {
+                                                (FermavetroEngine.LATO_TOP, New RectangleF(rFvE.Left, rFvE.Top, rFvE.Width, kA)),
+                                                (FermavetroEngine.LATO_BOTTOM, New RectangleF(rFvE.Left, rv.Bottom, rFvE.Width, kA)),
+                                                (FermavetroEngine.LATO_LEFT, New RectangleF(rFvE.Left, rv.Top, kA, rv.Height)),
+                                                (FermavetroEngine.LATO_RIGHT, New RectangleF(rv.Right, rv.Top, kA, rv.Height))
+                                            }
+                                            For Each sr In sideRects
+                                                Dim fv1() As PointF = {New PointF(sr.wr.Left, sr.wr.Top)}
+                                                Dim fv2() As PointF = {New PointF(sr.wr.Right, sr.wr.Bottom)}
+                                                mx.TransformPoints(fv1)
+                                                mx.TransformPoints(fv2)
+                                                Dim rSc As New RectangleF(Math.Min(fv1(0).X, fv2(0).X), Math.Min(fv1(0).Y, fv2(0).Y), Math.Abs(fv2(0).X - fv1(0).X), Math.Abs(fv2(0).Y - fv1(0).Y))
+                                                ctx.AntaFermavetroHits.Add(New FrameGeometryContext.AntaFermavetroHit With {
+                                                    .CellIndex = antaInput.CellIndex,
+                                                    .ModuleIndex = antaInput.AntaIndexInCell,
+                                                    .Lato = sr.lato,
+                                                    .RectScreen = rSc
+                                                })
+                                            Next
+                                        End If
 
                                     End If
 
@@ -2993,6 +3078,47 @@ Public Class FrameRenderer
 
                                 antaEngine.DisegnaAnta(g, antaInput)
 
+                                Dim _antaHasGlass As Boolean = False
+                                If antaInput.InnerCells IsNot Nothing Then
+                                    For Each _ic As TS_SOFTWARE.CellsJsonV2.ModuleInnerCellSpec In antaInput.InnerCells
+                                        If _ic IsNot Nothing AndAlso _ic.Fill IsNot Nothing AndAlso
+                                           _ic.Fill.Kind = 1 AndAlso _ic.Fill.VetroId > 0 Then
+                                            _antaHasGlass = True : Exit For
+                                        End If
+                                    Next
+                                End If
+                                If Not _antaHasGlass AndAlso ctxAntaHit IsNot Nothing Then
+                                    Dim _rSym As RectangleF = ctxAntaHit.RectInnerLight
+                                    If _rSym.Width <= 0 OrElse _rSym.Height <= 0 Then
+                                        _rSym = ctxAntaHit.RectAnta
+                                        Dim _mS As Single = Math.Min(_rSym.Width, _rSym.Height) * 0.15F
+                                        If _mS > 0 Then _rSym = New RectangleF(_rSym.Left + _mS, _rSym.Top + _mS, _rSym.Width - _mS * 2, _rSym.Height - _mS * 2)
+                                    End If
+                                    If _rSym.Width > 4 AndAlso _rSym.Height > 4 Then
+                                        Using _brY As New SolidBrush(Color.FromArgb(255, 255, 252, 200))
+                                            g.FillRectangle(_brY, _rSym)
+                                        End Using
+                                        Dim _mg As Single = Math.Min(_rSym.Width, _rSym.Height) * 0.05F
+                                        Using _pSym As New Pen(Color.FromArgb(40, 40, 40), 3.0F)
+                                            _pSym.DashStyle = Drawing2D.DashStyle.Dash
+                                            _pSym.DashPattern = New Single() {6.0F, 4.0F}
+                                            Dim _hL As Boolean = (antaInput.HingeSide = AntaHingeSide.Left OrElse antaInput.HingeSide = AntaHingeSide.None)
+                                            Dim _sP As PointF, _mP As PointF, _eP As PointF
+                                            If _hL Then
+                                                _sP = New PointF(_rSym.Left + _mg, _rSym.Top + _mg)
+                                                _mP = New PointF(_rSym.Right - _mg, _rSym.Top + _rSym.Height / 2.0F)
+                                                _eP = New PointF(_rSym.Left + _mg, _rSym.Bottom - _mg)
+                                            Else
+                                                _sP = New PointF(_rSym.Right - _mg, _rSym.Top + _mg)
+                                                _mP = New PointF(_rSym.Left + _mg, _rSym.Top + _rSym.Height / 2.0F)
+                                                _eP = New PointF(_rSym.Right - _mg, _rSym.Bottom - _mg)
+                                            End If
+                                            g.DrawLine(_pSym, _sP, _mP)
+                                            g.DrawLine(_pSym, _mP, _eP)
+                                        End Using
+                                    End If
+                                End If
+
                             Next
 
                         Else
@@ -3019,15 +3145,19 @@ Public Class FrameRenderer
                                     antaInput.HoverPart = AntaPartType.Anta
                                     antaInput.HoverLato = view.HoverAntaLato
 
+                                ElseIf antaInput.CellIndex = view.HoverAntaFermavetroCell AndAlso
+                                   antaInput.AntaIndexInCell = view.HoverAntaFermavetroModule Then
+
+                                    antaInput.HoverPart = AntaPartType.Fermavetro
+                                    antaInput.HoverLato = AntaLatoHover.None
+                                    antaInput.HoverFermavetroLato = view.HoverAntaFermavetroLato
+
                                 Else
                                     antaInput.HoverPart = AntaPartType.None
                                     antaInput.HoverLato = AntaLatoHover.None
                                 End If
 
-                                If antaInput.CellIndex = view.HoverAntaVetroCellIndex AndAlso
-                               antaInput.AntaIndexInCell = view.HoverAntaVetroModuleIndex Then
-                                    antaInput.HoverPart = AntaPartType.Vetro
-                                End If
+                                ' Vetro hover: NON impostare HoverPart.Vetro - lo gestisce LAST2
 
                                 Dim ctxAntaHit As AntaGeometryContext = (New AntaGeometryBuilder()).Build(antaInput)
 
@@ -3052,8 +3182,39 @@ Public Class FrameRenderer
                                         ctx.AntaVetroHits.Add(New FrameGeometryContext.AntaVetroHit With {
                                         .CellIndex = antaInput.CellIndex,
                                         .ModuleIndex = antaInput.AntaIndexInCell,
-                                        .RectScreen = rVetroScreen
+                                        .RectScreen = rVetroScreen,
+                                        .VetroId = If(antaInput.InnerCells IsNot Nothing AndAlso antaInput.InnerCells.Count > 0 AndAlso antaInput.InnerCells(0).Fill IsNot Nothing, antaInput.InnerCells(0).Fill.VetroId, 0),
+                                        .CellWMm = CInt(Math.Round(ctxAntaHit.RectVetro.Width)),
+                                        .CellHMm = CInt(Math.Round(ctxAntaHit.RectVetro.Height)),
+                                        .ConnStr = If(antaInput.ConnStr IsNot Nothing, antaInput.ConnStr, "")
                                     })
+
+                                        ' Fermavetro hit: 4 lati (solo se fermavetro presente)
+                                        Dim fvId2 As Integer = If(antaInput.InnerCells IsNot Nothing AndAlso antaInput.InnerCells.Count > 0 AndAlso antaInput.InnerCells(0).Fill IsNot Nothing, antaInput.InnerCells(0).Fill.FermavetroId, 0)
+                                        If fvId2 > 0 Then
+                                            Dim kA2 As Single = ctxAntaHit.RebateAntaPx
+                                            Dim rFvI As New RectangleF(ctxAntaHit.RectVetro.Left - kA2, ctxAntaHit.RectVetro.Top - kA2, ctxAntaHit.RectVetro.Width + 2 * kA2, ctxAntaHit.RectVetro.Height + 2 * kA2)
+                                            Dim rv2 As RectangleF = ctxAntaHit.RectVetro
+                                            Dim sideRects2() As (lato As Integer, wr As RectangleF) = {
+                                                (FermavetroEngine.LATO_TOP, New RectangleF(rFvI.Left, rFvI.Top, rFvI.Width, kA2)),
+                                                (FermavetroEngine.LATO_BOTTOM, New RectangleF(rFvI.Left, rv2.Bottom, rFvI.Width, kA2)),
+                                                (FermavetroEngine.LATO_LEFT, New RectangleF(rFvI.Left, rv2.Top, kA2, rv2.Height)),
+                                                (FermavetroEngine.LATO_RIGHT, New RectangleF(rv2.Right, rv2.Top, kA2, rv2.Height))
+                                            }
+                                            For Each sr2 In sideRects2
+                                                Dim fvi1() As PointF = {New PointF(sr2.wr.Left, sr2.wr.Top)}
+                                                Dim fvi2() As PointF = {New PointF(sr2.wr.Right, sr2.wr.Bottom)}
+                                                mx.TransformPoints(fvi1)
+                                                mx.TransformPoints(fvi2)
+                                                Dim rSc2 As New RectangleF(Math.Min(fvi1(0).X, fvi2(0).X), Math.Min(fvi1(0).Y, fvi2(0).Y), Math.Abs(fvi2(0).X - fvi1(0).X), Math.Abs(fvi2(0).Y - fvi1(0).Y))
+                                                ctx.AntaFermavetroHits.Add(New FrameGeometryContext.AntaFermavetroHit With {
+                                                    .CellIndex = antaInput.CellIndex,
+                                                    .ModuleIndex = antaInput.AntaIndexInCell,
+                                                    .Lato = sr2.lato,
+                                                    .RectScreen = rSc2
+                                                })
+                                            Next
+                                        End If
 
                                     End If
 
@@ -3086,6 +3247,47 @@ Public Class FrameRenderer
                                 End If
 
                                 antaEngine.DisegnaAnta(g, antaInput)
+
+                                Dim _antaHasGlass As Boolean = False
+                                If antaInput.InnerCells IsNot Nothing Then
+                                    For Each _ic As TS_SOFTWARE.CellsJsonV2.ModuleInnerCellSpec In antaInput.InnerCells
+                                        If _ic IsNot Nothing AndAlso _ic.Fill IsNot Nothing AndAlso
+                                           _ic.Fill.Kind = 1 AndAlso _ic.Fill.VetroId > 0 Then
+                                            _antaHasGlass = True : Exit For
+                                        End If
+                                    Next
+                                End If
+                                If Not _antaHasGlass AndAlso ctxAntaHit IsNot Nothing Then
+                                    Dim _rSym As RectangleF = ctxAntaHit.RectInnerLight
+                                    If _rSym.Width <= 0 OrElse _rSym.Height <= 0 Then
+                                        _rSym = ctxAntaHit.RectAnta
+                                        Dim _mS As Single = Math.Min(_rSym.Width, _rSym.Height) * 0.15F
+                                        If _mS > 0 Then _rSym = New RectangleF(_rSym.Left + _mS, _rSym.Top + _mS, _rSym.Width - _mS * 2, _rSym.Height - _mS * 2)
+                                    End If
+                                    If _rSym.Width > 4 AndAlso _rSym.Height > 4 Then
+                                        Using _brY As New SolidBrush(Color.FromArgb(255, 255, 252, 200))
+                                            g.FillRectangle(_brY, _rSym)
+                                        End Using
+                                        Dim _mg As Single = Math.Min(_rSym.Width, _rSym.Height) * 0.05F
+                                        Using _pSym As New Pen(Color.FromArgb(40, 40, 40), 3.0F)
+                                            _pSym.DashStyle = Drawing2D.DashStyle.Dash
+                                            _pSym.DashPattern = New Single() {6.0F, 4.0F}
+                                            Dim _hL As Boolean = (antaInput.HingeSide = AntaHingeSide.Left OrElse antaInput.HingeSide = AntaHingeSide.None)
+                                            Dim _sP As PointF, _mP As PointF, _eP As PointF
+                                            If _hL Then
+                                                _sP = New PointF(_rSym.Left + _mg, _rSym.Top + _mg)
+                                                _mP = New PointF(_rSym.Right - _mg, _rSym.Top + _rSym.Height / 2.0F)
+                                                _eP = New PointF(_rSym.Left + _mg, _rSym.Bottom - _mg)
+                                            Else
+                                                _sP = New PointF(_rSym.Right - _mg, _rSym.Top + _mg)
+                                                _mP = New PointF(_rSym.Left + _mg, _rSym.Top + _rSym.Height / 2.0F)
+                                                _eP = New PointF(_rSym.Right - _mg, _rSym.Bottom - _mg)
+                                            End If
+                                            g.DrawLine(_pSym, _sP, _mP)
+                                            g.DrawLine(_pSym, _mP, _eP)
+                                        End Using
+                                    End If
+                                End If
 
                             Next
 
@@ -3297,14 +3499,26 @@ Public Class FrameRenderer
                             ElseIf antaInput.CellIndex = view.HoverScambioCellIndex AndAlso
                                antaInput.AntaIndexInCell = view.HoverScambioModuleIndex Then
 
-                                antaInput.HoverPart = AntaPartType.ScambioBattuta
-                                isTarget = True
+                                Dim ctxSc As AntaGeometryContext = (New AntaGeometryBuilder()).Build(antaInput)
+                                If ctxSc IsNot Nothing AndAlso
+                                   ctxSc.PathScambioBattuta IsNot Nothing AndAlso
+                                   ctxSc.PathScambioBattuta.PointCount > 0 Then
+                                    Using brSc As New SolidBrush(Color.Orange),
+                                          pnSc As New Pen(Color.DarkOrange, 3.0F)
+                                        pnSc.LineJoin = LineJoin.Miter
+                                        pnSc.MiterLimit = 2.0F
+                                        g.FillPath(brSc, ctxSc.PathScambioBattuta)
+                                        g.DrawPath(pnSc, ctxSc.PathScambioBattuta)
+                                    End Using
+                                End If
+                                Exit For
 
                             ElseIf antaInput.CellIndex = view.HoverAntaVetroCellIndex AndAlso
                                antaInput.AntaIndexInCell = view.HoverAntaVetroModuleIndex Then
 
-                                antaInput.HoverPart = AntaPartType.Vetro
-                                isTarget = True
+                                ' Hover vetro: colore arancione gestito da LAST2 (AntaVetroHits)
+                                ' NON ridisegnare l'anta qui - i profili restano grigi, solo il vetro diventa arancione
+                                isTarget = False
 
                             ElseIf antaInput.CellIndex = view.HoverAntaCellIndex AndAlso
                                antaInput.AntaIndexInCell = view.HoverAntaModuleIndex Then
@@ -3481,28 +3695,132 @@ Public Class FrameRenderer
                 g.Restore(stFin)
             End Try
 
-                    '=========================================================
-                    ' LAST2) Slot vetro anta - Cornsilk/Orange DOPO TUTTO
-                    '=========================================================
-                    Dim stAv As GraphicsState = g.Save()
-                    Try
-                        g.ResetTransform()
-                        If ctx.AntaVetroHits IsNot Nothing AndAlso ctx.AntaVetroHits.Count > 0 Then
-                            Dim csJsonAv As String = If(modello IsNot Nothing, modello.CellsJson, "")
-                            For Each avh In ctx.AntaVetroHits
-                                If avh Is Nothing Then Continue For
-                                If CellHasGlass(csJsonAv, avh.CellIndex) Then Continue For
-                                Dim isHovAv As Boolean =
-                                    (avh.CellIndex = view.HoverAntaVetroCellIndex) OrElse
-                                    (avh.CellIndex = view.HoverAntaCellIndex AndAlso view.HoverAntaLato = AntaLatoHover.None)
-                                Using brAv As New SolidBrush(If(isHovAv, Color.Orange, Color.Cornsilk))
+            '=========================================================
+            ' LAST2) Slot vetro anta - Cornsilk/Orange DOPO TUTTO
+            '=========================================================
+            Dim stAv As GraphicsState = g.Save()
+            Try
+                g.ResetTransform()
+                If ctx.AntaVetroHits IsNot Nothing AndAlso ctx.AntaVetroHits.Count > 0 Then
+                    Dim csJsonAv As String = If(modello IsNot Nothing, modello.CellsJson, "")
+                    For Each avh In ctx.AntaVetroHits
+                        If avh Is Nothing Then Continue For
+                        Dim isHovAv As Boolean =
+                                    (avh.CellIndex = view.HoverAntaVetroCellIndex AndAlso avh.ModuleIndex = view.HoverAntaVetroModuleIndex) OrElse
+                                    (avh.CellIndex = view.HoverAntaCellIndex AndAlso avh.ModuleIndex = view.HoverAntaModuleIndex AndAlso view.HoverAntaLato = AntaLatoHover.None)
+                        ' Se il MODULO ha già il vetro inserito: mostra arancione solo al hover, altrimenti salta
+                        If ModuleHasGlass(csJsonAv, avh.CellIndex, avh.ModuleIndex) Then
+                            If isHovAv Then
+                                Using brAv As New SolidBrush(Color.FromArgb(120, 255, 140, 0))
                                     g.FillRectangle(brAv, avh.RectScreen)
                                 End Using
-                            Next
+                            End If
+                            Continue For
                         End If
+                        ' Senza vetro: Cornsilk (idle) o Orange (hover)
+                        If isHovAv Then
+                            Using brAv As New SolidBrush(Color.Orange)
+                                g.FillRectangle(brAv, avh.RectScreen)
+                            End Using
+                        Else
+                            Using brAv As New SolidBrush(Color.Cornsilk)
+                                g.FillRectangle(brAv, avh.RectScreen)
+                            End Using
+                        End If
+                    Next
+                End If
+            Finally
+                g.Restore(stAv)
+            End Try
+
+            '=========================================================
+            ' LAST3) Hover vetro FISSO - solo overlay arancione (identico LAST2)
+            '=========================================================
+            If view.HoverVetroCellIndex >= 0 AndAlso
+               ctx.VetroHits IsNot Nothing AndAlso ctx.VetroHits.Count > 0 Then
+
+                Dim stVf As GraphicsState = g.Save()
+                Try
+                    g.ResetTransform()
+                    For Each vh In ctx.VetroHits
+                        If vh Is Nothing Then Continue For
+                        If vh.CellIndex <> view.HoverVetroCellIndex Then Continue For
+                        If vh.RectScreen.Width <= 0 OrElse vh.RectScreen.Height <= 0 Then Continue For
+                        Using brVf As New SolidBrush(Color.FromArgb(120, 255, 140, 0))
+                            g.FillRectangle(brVf, vh.RectScreen)
+                        End Using
+                    Next
+                Finally
+                    g.Restore(stVf)
+                End Try
+
+            End If
+
+            '=========================================================
+            ' LAST4) Hover fermavetro FISSO - controllo diretto mouse
+            '=========================================================
+            If Not view.MouseScreenPt.IsEmpty AndAlso
+               ctx.FermavetroHits IsNot Nothing AndAlso ctx.FermavetroHits.Count > 0 Then
+
+                Dim bestFv As FrameGeometryContext.FermavetroHit = Nothing
+                For Each fh In ctx.FermavetroHits
+                    If fh Is Nothing Then Continue For
+                    If fh.RectScreen.Width <= 0 OrElse fh.RectScreen.Height <= 0 Then Continue For
+                    If fh.RectScreen.Contains(view.MouseScreenPt) Then
+                        bestFv = fh
+                        Exit For
+                    End If
+                Next
+
+                If bestFv IsNot Nothing Then
+                    Dim stFv As GraphicsState = g.Save()
+                    Try
+                        g.ResetTransform()
+                        Using brFh As New SolidBrush(Color.FromArgb(220, 255, 140, 0))
+                            g.FillRectangle(brFh, bestFv.RectScreen)
+                        End Using
+                        Using pnFh As New Pen(Color.FromArgb(255, 200, 80, 0), 1.2F)
+                            g.DrawRectangle(pnFh, bestFv.RectScreen.X, bestFv.RectScreen.Y, bestFv.RectScreen.Width, bestFv.RectScreen.Height)
+                        End Using
                     Finally
-                        g.Restore(stAv)
+                        g.Restore(stFv)
                     End Try
+                End If
+
+            End If
+
+            '=========================================================
+            ' LAST5) Hover fermavetro ANTA - controllo diretto mouse
+            '=========================================================
+            If Not view.MouseScreenPt.IsEmpty AndAlso
+               ctx.AntaFermavetroHits IsNot Nothing AndAlso ctx.AntaFermavetroHits.Count > 0 Then
+
+                Dim bestAf As FrameGeometryContext.AntaFermavetroHit = Nothing
+                For Each afh In ctx.AntaFermavetroHits
+                    If afh Is Nothing Then Continue For
+                    If afh.RectScreen.Width <= 0 OrElse afh.RectScreen.Height <= 0 Then Continue For
+                    If afh.RectScreen.Contains(view.MouseScreenPt) Then
+                        bestAf = afh
+                        Exit For
+                    End If
+                Next
+
+                If bestAf IsNot Nothing Then
+                    Dim stFva As GraphicsState = g.Save()
+                    Try
+                        g.ResetTransform()
+                        Using brAf As New SolidBrush(Color.FromArgb(220, 255, 140, 0))
+                            g.FillRectangle(brAf, bestAf.RectScreen)
+                        End Using
+                        Using pnAf As New Pen(Color.FromArgb(255, 200, 80, 0), 1.2F)
+                            g.DrawRectangle(pnAf, bestAf.RectScreen.X, bestAf.RectScreen.Y, bestAf.RectScreen.Width, bestAf.RectScreen.Height)
+                        End Using
+                    Finally
+                        g.Restore(stFva)
+                    End Try
+                End If
+
+            End If
 
         End Using
 
@@ -3791,11 +4109,51 @@ Public Class FrameRenderer
                 Return False
             End If
             For Each m As TS_SOFTWARE.CellsJsonV2.CellModule In itV2.Schema.Modules
-                If m IsNot Nothing AndAlso m.Fill IsNot Nothing AndAlso
-                   m.Fill.Kind = CInt(TS_SOFTWARE.CellsJsonV2.FillKindV2.VETRO) Then
-                    Return True
+                If m IsNot Nothing Then
+                    If m.Fill IsNot Nothing AndAlso
+                       m.Fill.Kind = CInt(TS_SOFTWARE.CellsJsonV2.FillKindV2.VETRO) Then
+                        Return True
+                    End If
+                    If m.InnerCells IsNot Nothing Then
+                        For Each ic As TS_SOFTWARE.CellsJsonV2.ModuleInnerCellSpec In m.InnerCells
+                            If ic IsNot Nothing AndAlso ic.Fill IsNot Nothing AndAlso
+                               ic.Fill.Kind = CInt(TS_SOFTWARE.CellsJsonV2.FillKindV2.VETRO) AndAlso
+                               ic.Fill.VetroId > 0 Then
+                                Return True
+                            End If
+                        Next
+                    End If
                 End If
             Next
+            Return False
+        Catch
+            Return False
+        End Try
+    End Function
+
+    Private Function ModuleHasGlass(cellsJson As String, cellIdx As Integer, moduleIdx As Integer) As Boolean
+        If String.IsNullOrWhiteSpace(cellsJson) Then Return False
+        Try
+            Dim itV2 = TS_SOFTWARE.CellsJsonV2.JsonCellsContentV2.GetCell(cellsJson, cellIdx)
+            If itV2 Is Nothing OrElse itV2.Schema Is Nothing OrElse itV2.Schema.Modules Is Nothing Then
+                Return False
+            End If
+            If moduleIdx < 0 OrElse moduleIdx >= itV2.Schema.Modules.Count Then Return False
+            Dim m As TS_SOFTWARE.CellsJsonV2.CellModule = itV2.Schema.Modules(moduleIdx)
+            If m Is Nothing Then Return False
+            If m.Fill IsNot Nothing AndAlso
+               m.Fill.Kind = CInt(TS_SOFTWARE.CellsJsonV2.FillKindV2.VETRO) Then
+                Return True
+            End If
+            If m.InnerCells IsNot Nothing Then
+                For Each ic As TS_SOFTWARE.CellsJsonV2.ModuleInnerCellSpec In m.InnerCells
+                    If ic IsNot Nothing AndAlso ic.Fill IsNot Nothing AndAlso
+                       ic.Fill.Kind = CInt(TS_SOFTWARE.CellsJsonV2.FillKindV2.VETRO) AndAlso
+                       ic.Fill.VetroId > 0 Then
+                        Return True
+                    End If
+                Next
+            End If
             Return False
         Catch
             Return False
@@ -4014,10 +4372,48 @@ Public Class FrameRenderer
             '=================================================
             Dim yBaseW As Single = rIngS.Bottom + offBase
 
-            ' Lane 0: NOMINALE (estremi rNom)
+            '--- controlla se ci sono 2+ ante: in quel caso Lane 0 = ante, Lane 1 = Nominale, Lane 2 = Ingombro
+            Dim anteList As List(Of AntaInput) = Nothing
+            If ctx.AnteInputs IsNot Nothing Then
+                anteList = ctx.AnteInputs.Where(Function(a) a IsNot Nothing AndAlso a.RectHostWorld.Width > 0).ToList()
+            End If
+            Dim hasMultiAnte As Boolean = (anteList IsNot Nothing AndAlso anteList.Count >= 2)
+
+            Dim laneNomW As Single = If(hasMultiAnte, 1.0F, 0.0F)
+            Dim laneIngW As Single = If(hasMultiAnte, 2.0F, 1.0F)
+
+            ' Lane 0 (se 2+ ante): una quota per ogni anta
+            If hasMultiAnte Then
+                '--- ordina per X crescente
+                Dim anteOrd As List(Of AntaInput) = anteList.OrderBy(Function(a) a.RectHostWorld.Left).ToList()
+                For Each ai As AntaInput In anteOrd
+                    Dim p1S As PointF = W2S(New PointF(ai.RectHostWorld.Left, ai.RectHostWorld.Top))
+                    Dim p2S As PointF = W2S(New PointF(ai.RectHostWorld.Right, ai.RectHostWorld.Top))
+                    Dim xA1 As Single = Math.Min(p1S.X, p2S.X)
+                    Dim xA2 As Single = Math.Max(p1S.X, p2S.X)
+                    If xA2 - xA1 < 2.0F Then Continue For
+
+                    DisegnaQuotaOrizzScreen(g, pn, brTxt, fnt,
+                        xA1, xA2,
+                        yBaseW + (0.0F * gapLane),
+                        CInt(Math.Round(ai.RectHostWorld.Width)),
+                        kind:=QuoteKind.AntaLarghezza,
+                        ctx:=ctx,
+                        myIndex:=qIndex,
+                        hoverIndex:=hoverIndex,
+                        hitRects:=ctx.QuoteHitRects)
+
+                    ctx.QuoteHits(ctx.QuoteHits.Count - 1).CellIndex = ai.CellIndex
+                    ctx.QuoteHits(ctx.QuoteHits.Count - 1).ModuleIndex = ai.AntaIndexInCell
+
+                    qIndex += 1
+                Next
+            End If
+
+            ' Lane Nominale: NOMINALE (estremi rNom)
             DisegnaQuotaOrizzScreen(g, pn, brTxt, fnt,
             rNomS.Left, rNomS.Right,
-            yBaseW + (0.0F * gapLane),
+            yBaseW + (laneNomW * gapLane),
             CInt(Math.Round(rNomW.Width)),
             kind:=QuoteKind.NominaleLarghezza,
             ctx:=ctx,
@@ -4026,11 +4422,11 @@ Public Class FrameRenderer
             hitRects:=ctx.QuoteHitRects)
             qIndex += 1
 
-            ' Lane 1: INGOMBRO (solo se cambia)
+            ' Lane Ingombro: INGOMBRO (solo se cambia)
             If showIngombroW Then
                 DisegnaQuotaOrizzScreen(g, pn, brTxt, fnt,
                 rIngS.Left, rIngS.Right,
-                yBaseW + (1.0F * gapLane),
+                yBaseW + (laneIngW * gapLane),
                 CInt(Math.Round(rIngW.Width)),
                 kind:=QuoteKind.TotaleLarghezza,
                 ctx:=ctx,

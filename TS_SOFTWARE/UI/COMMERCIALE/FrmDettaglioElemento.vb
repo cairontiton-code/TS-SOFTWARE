@@ -27,11 +27,28 @@ Public Class FrmDettaglioElemento
     '========================================================
     Public Property IsVetroClick As Boolean = False
     Public Property ClickedVetroCellIndex As Integer = -1
+    Public Property ClickedVetroModuleIndex As Integer = 0
+    Public Property ClickedVetroInnerCellIndex As Integer = 0
+
+    '========================================================
+    ' OUTPUT: ELIMINA VETRO (usato quando IsVetroClick=True e picEscludere cliccato)
+    '========================================================
+    Public Property RichiestaEliminaVetro As Boolean = False
+
+    '========================================================
+    ' OUTPUT: FERMAVETRO selezionato
+    '========================================================
+    Public Property SelectedFermaVetroId As Integer = 0
 
     '========================================================
     ' INPUT: profilo LEFT da usare per regola vetro (Misure.C)
     '========================================================
     Public Property ProfiloLeftCellaId As Integer = 0
+
+    '========================================================
+    ' INPUT: spessore del vetro già inserito nella cella (mm)
+    '========================================================
+    Public Property VetroSpessoreMM As Double = 0
 
     '========================================================
     ' CELLA UI: selezione grafica
@@ -313,6 +330,11 @@ Public Class FrmDettaglioElemento
             Return
         End If
         '-----------------------------------------------------
+        ' 3C) MODALITÀ TELAIO/ACC: nasconde controlli non pertinenti
+        '-----------------------------------------------------
+        ApplicaModalitaTelaioUI()
+
+        '-----------------------------------------------------
         ' 4) Regola visibilità / UI accoppiatore (NON ROOT)
         '-----------------------------------------------------
         Dim idDaControllare As Integer =
@@ -334,6 +356,19 @@ Public Class FrmDettaglioElemento
         ' Se nel tuo JsonCellsContent queste cose esistono già, NON duplicare.
         ' Qui serve solo per evitare NullReference se Fill/Anta sono Nothing.
     End Sub
+    '=========================================================
+    ' Modalità TELAIO/ACC: nasconde i controlli non pertinenti
+    ' (split, anta, vetro, pannello, fermavetro)
+    '=========================================================
+    Private Sub ApplicaModalitaTelaioUI()
+        If picSplitMontante IsNot Nothing Then picSplitMontante.Visible = False
+        If picSplitTraverso IsNot Nothing Then picSplitTraverso.Visible = False
+        If PicAnta IsNot Nothing Then PicAnta.Visible = False
+        If PicVetro IsNot Nothing Then PicVetro.Visible = False
+        If PicPanello IsNot Nothing Then PicPanello.Visible = False
+        If PicFermaVetro IsNot Nothing Then PicFermaVetro.Visible = False
+    End Sub
+
     '=========================================================
     ' Modalità CELLA: mostra PicAnta/PicVetro/PicPanello
     ' + (FIX) mostra anche picSplitMontante/picSplitTraverso
@@ -663,6 +698,27 @@ LIMIT 1;", cn)
     '             altrimenti se ho ClickedAccNodeId => ACCOPPIATORI
     '=========================================================
     Private Sub picEscludere_Click(sender As Object, e As EventArgs) Handles picEscludere.Click
+
+        '=====================================================
+        ' 0) CASO VETRO: rimuove il vetro dalla cella/modulo
+        '=====================================================
+        If IsVetroClick Then
+
+            Dim r As DialogResult = MessageBox.Show(
+                "Vuoi RIMUOVERE il vetro da questa cella?",
+                "Conferma rimozione vetro",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            )
+
+            If r = DialogResult.Yes Then
+                RichiestaEliminaVetro = True
+                Me.DialogResult = DialogResult.OK
+                Me.Close()
+            End If
+
+            Return
+        End If
 
         '=====================================================
         ' 1) CASO DIVISIONI (MONTANTE/TRAVERSO)
@@ -1587,7 +1643,6 @@ LIMIT 1;", cn)
     End Function
 
     Private Sub ApplicaModalitaVetroUI()
-
         NascondiTuttiControlliRicorsivo(Me)
 
         If picTaglioSingolo IsNot Nothing Then RendiVisibileConPadri(picTaglioSingolo)
@@ -1609,4 +1664,118 @@ LIMIT 1;", cn)
         Me.Text = $"Dettaglio Vetro (Cella #{ClickedVetroCellIndex})"
 
     End Sub
+
+    '=========================================================
+    ' Ricerca FERMAVETRO usando FrmRicercaGenerica
+    ' - Filtra: g2_id = _marchioId (stesso marchio del profilo)
+    '           g3 nome LIKE 'FERMAVET%' (FERMAVETRO/FERMAVETRI)
+    ' - Ritorna: ProfiliTecnici.id
+    '=========================================================
+    Private Function ApriRicercaFermaVetro() As Integer
+
+        Dim g3Filter As String = ""
+        Dim spessoreFilter As String = ""
+
+        Using cn As New SQLiteConnection(_connStr)
+            cn.Open()
+
+            ' Trova g3_id del gruppo FERMAVETRO/FERMAVETRI
+            Dim sqlG3 As String =
+                "SELECT id FROM GruppiProfili WHERE UPPER(nome) LIKE 'FERMAVET%' LIMIT 1;"
+            Using cmd As New SQLiteCommand(sqlG3, cn)
+                Dim obj = cmd.ExecuteScalar()
+                If obj IsNot Nothing AndAlso obj IsNot DBNull.Value Then
+                    g3Filter = "  AND g3_id=" & Convert.ToInt32(obj).ToString()
+                Else
+                    g3Filter = "  AND EXISTS(SELECT 1 FROM GruppiProfili gp WHERE gp.id=g3_id AND UPPER(gp.nome) LIKE 'FERMAVET%')"
+                End If
+            End Using
+
+            ' Calcola valore target C del fermavetro:
+            ' target = profiloLeft.C - profiloLeft.C1 - VetroSpessoreMM
+            ' Filtra fermavetri dove ProfiliTecnici_Misure.C ~= target +-1mm
+            If ProfiloLeftCellaId > 0 AndAlso VetroSpessoreMM > 0 Then
+                Dim cVal As Double = 0
+                Dim c1Val As Double = 0
+                Dim sqlMis As String =
+                    "SELECT COALESCE(C,0), COALESCE(C1,0) FROM ProfiliTecnici_Misure WHERE profilo_id=@pid LIMIT 1;"
+                Using cmd As New SQLiteCommand(sqlMis, cn)
+                    cmd.Parameters.AddWithValue("@pid", ProfiloLeftCellaId)
+                    Using rd = cmd.ExecuteReader()
+                        If rd.Read() Then
+                            Double.TryParse(rd(0).ToString(), cVal)
+                            Double.TryParse(rd(1).ToString(), c1Val)
+                        End If
+                    End Using
+                End Using
+
+                Dim target As Double = cVal - c1Val - VetroSpessoreMM
+                If target > 0 Then
+                    Dim tLow As String = (target - 1).ToString("0.##", Globalization.CultureInfo.InvariantCulture)
+                    Dim tHigh As String = (target + 1).ToString("0.##", Globalization.CultureInfo.InvariantCulture)
+                    spessoreFilter =
+                        "  AND EXISTS(SELECT 1 FROM ProfiliTecnici_Misure pm2 " &
+                        "             WHERE pm2.profilo_id=ProfiliTecnici.id " &
+                        "               AND COALESCE(pm2.C,0) >= " & tLow &
+                        "               AND COALESCE(pm2.C,0) <= " & tHigh & ")"
+                End If
+            End If
+        End Using
+
+        Dim cfg As New RicercaConfig()
+        cfg.Titolo = "Seleziona Fermavetro"
+        cfg.CampoId = "id"
+        cfg.SqlBase =
+            "SELECT " &
+            "  pt.id AS id, " &
+            "  pt.codice AS codice, " &
+            "  COALESCE(pt.codice_manual,'') AS codice_manual, " &
+            "  pt.descrizione AS descrizione, " &
+            "  COALESCE(pm.C1, 0) AS C1, " &
+            "  CASE COALESCE(pt.guarnizione_id, 0) " &
+            "    WHEN 3 THEN 'NERA' " &
+            "    WHEN 4 THEN 'GRIGIA' " &
+            "    ELSE '' " &
+            "  END AS guarnizione " &
+            "FROM ProfiliTecnici pt " &
+            "LEFT JOIN ProfiliTecnici_Misure pm ON pm.profilo_id = pt.id " &
+            "WHERE 1=1 " &
+            "  AND IFNULL(pt.attivo,1)=1 " &
+            If(_marchioId > 0, "  AND pt.g2_id=" & _marchioId.ToString(), "") &
+            g3Filter.Replace("g3_id", "pt.g3_id").Replace("gp.id=g3_id", "gp.id=pt.g3_id") &
+            spessoreFilter.Replace("ProfiliTecnici.id", "pt.id")
+        cfg.OrderBy = "pt.codice"
+        cfg.CampiRicerca = New List(Of String) From {"pt.codice", "pt.codice_manual", "pt.descrizione"}
+        cfg.CampiVisibili = New Dictionary(Of String, String) From {
+            {"codice", "Codice"},
+            {"codice_manual", "Cod. Manuale"},
+            {"descrizione", "Descrizione"},
+            {"C1", "C1 (mm)"},
+            {"guarnizione", "Guarnizione"}
+        }
+
+        Using f As New FrmRicercaGenerica()
+            f.Config = cfg
+            f.ConnStrOverride = _connStr
+            If f.ShowDialog(Me) = DialogResult.OK Then
+                Return f.SelectedId
+            End If
+        End Using
+
+        Return 0
+    End Function
+
+    Private Sub PicFermaVetro_Click(sender As Object, e As EventArgs) Handles PicFermaVetro.Click
+
+        If Not IsVetroClick Then Return
+
+        Dim idSel As Integer = ApriRicercaFermaVetro()
+        If idSel > 0 Then
+            SelectedFermaVetroId = idSel
+            Me.DialogResult = DialogResult.OK
+            Me.Close()
+        End If
+
+    End Sub
+
 End Class
